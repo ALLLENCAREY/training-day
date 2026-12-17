@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-skin="google">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="训练日">
+<title>训练日</title>
+<style>
+/* ================= Material 3 令牌 ================= */
+html[data-theme="light"]{
+  --bg:#f8fafd;
+  --surface:#ffffff;
+  --surface-1:#f1f4f9;
+  --surface-2:#e9eef6;
+  --on-surface:#1b1b1f;
+  --on-surface-var:#5f6368;
+  --on-surface-var2:#80868b;
+  --outline:#e1e5ea;
+  --primary:#0b57d0;
+  --on-primary:#ffffff;
+  --primary-container:#d3e3fd;
+  --on-primary-container:#041e49;
+  --scrim:rgba(11,87,208,.06);
+  --shadow:0 1px 2px rgba(60,64,67,.08),0 1px 3px rgba(60,64,67,.06);
+  --elev:0 2px 6px rgba(60,64,67,.10);
+}
+html[data-theme="dark"]{
+  --bg:#111316;
+  --surface:#1b1e22;
+  --surface-1:#20242a;
+  --surface-2:#272c33;
+  --on-surface:#e3e3e6;
+  --on-surface-var:#a6abb3;
+  --on-surface-var2:#8b9199;
+  --outline:#31363d;
+  --primary:#a8c7fa;
+  --on-primary:#062e6f;
+  --primary-container:#1f3a63;
+  --on-primary-container:#d3e3fd;
+  --scrim:rgba(168,199,250,.08);
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  --elev:0 2px 8px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--on-surface);
+  font-family:"Google Sans",Roboto,-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  min-height:100vh;
+  transition:background .25s ease,color .25s ease;
+}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px 24px}
+
+/* ================= 顶栏 ================= */
+.appbar{
+  position:sticky;top:0;z-index:30;
+  background:linear-gradient(180deg,var(--acc-12,transparent) 0%,rgba(0,0,0,0) 88%),var(--bg);
+  padding:calc(14px + env(safe-area-inset-top)) 16px 10px;
+  display:flex;align-items:center;gap:12px;
+  max-width:600px;margin:0 auto;
+  transition:background .25s ease;
+}
+.appbar .tt{flex:1;min-width:0}
+.appbar .tt small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--on-surface-var2);font-weight:600}
+.appbar .tt h1{font-size:22px;margin:5px 0 0;font-weight:500;letter-spacing:0;line-height:1.2}
+.iconbtn{
+  flex:none;width:44px;height:44px;border-radius:50%;border:0;background:transparent;
+  display:grid;place-items:center;color:var(--on-surface-var);cursor:pointer;transition:background .18s;
+}
+.iconbtn:active{background:var(--surface-2)}
+.iconbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ================= 卡片 ================= */
+.card{
+  background:var(--surface);border-radius:20px;padding:18px;
+  box-shadow:var(--shadow);border:1px solid transparent;
+  transition:background .25s ease;
+}
+html[data-theme="dark"] .card{border-color:var(--outline);box-shadow:none}
+.card + .card{margin-top:12px}
+.sect{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--on-surface-var);margin:24px 2px 10px}
+.sect-row{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 10px}
+.sect-row .sect{margin:0}
+.textbtn{
+  background:none;border:0;color:var(--primary);font-family:inherit;font-size:13px;font-weight:600;
+  padding:7px 12px;border-radius:100px;cursor:pointer;transition:background .16s;
+}
+.textbtn:active{background:var(--surface-2)}
+.textbtn.active{background:var(--primary-container);color:var(--on-primary-container)}
+.textbtn.pop{animation:labelPop .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes labelPop{0%{transform:scale(.9);opacity:.55}55%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+
+/* ================= 主视觉 ================= */
+.hero{
+  border-radius:26px;padding:20px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--primary-container),var(--surface));
+  color:var(--on-primary-container);
+}
+html[data-theme="dark"] .hero{background:linear-gradient(135deg,var(--hero-deep,#1f3a63),#1b1e22)}
+.hero.rest{background:linear-gradient(135deg,var(--surface-2),var(--surface));color:var(--on-surface)}
+.hero .pill{
+  display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  padding:6px 12px;border-radius:100px;background:rgba(255,255,255,.55);color:inherit;
+}
+html[data-theme="dark"] .hero .pill{background:rgba(255,255,255,.1)}
+.hero h2{font-size:27px;margin:14px 0 6px;font-weight:500;letter-spacing:-.01em;line-height:1.2;padding-right:58px}
+.hero .sub{font-size:14px;opacity:.75}
+.stats{display:flex;gap:22px;margin-top:20px}
+.stats div{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;opacity:.62}
+.stats b{display:block;font-size:21px;font-weight:600;margin-top:5px;opacity:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+.ring{
+  position:absolute;right:18px;top:18px;width:60px;height:60px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;
+  background:conic-gradient(var(--primary) calc(var(--p) * 1%),rgba(128,128,128,.22) 0);
+  color:var(--on-surface);
+  transition:--p .85s cubic-bezier(.32,.72,0,1);
+}
+.ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
+.ring span{position:relative;z-index:1}
+
+/* ================= 列表 ================= */
+.ex{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--outline)}
+.ex:first-child{padding-top:2px}
+.ex:last-child{border-bottom:0;padding-bottom:2px}
+.ex .idx{
+  flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  background:var(--primary-container);color:var(--on-primary-container);
+  font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:0;
+  margin-top:1px;transition:background .25s ease,color .25s ease,opacity .25s ease;
+}
+.ex.done .idx{opacity:.45}
+.ex .info{flex:1;min-width:0}
+.ex .nm{font-size:15.5px;font-weight:500;line-height:1.35}
+.ex .meta{font-size:13px;color:var(--primary);margin-top:4px;font-weight:600;font-variant-numeric:tabular-nums}
+.ex .tip{font-size:12px;color:var(--on-surface-var);margin-top:6px;line-height:1.55}
+.check{
+  flex:none;width:26px;height:26px;border-radius:50%;border:1.8px solid var(--on-surface-var2);
+  display:grid;place-items:center;margin-top:1px;transition:.18s;cursor:pointer;
+}
+.check svg{width:14px;height:14px;opacity:0;transition:.18s}
+.check.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.check.on svg{opacity:1}
+@keyframes checkPop{
+  0%{transform:scale(.3);opacity:0}
+  55%{transform:scale(1.18);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+.check.pop svg{animation:checkPop .5s cubic-bezier(.2,1.5,.4,1)}
+.ex{will-change:auto}
+.ex.done .nm{color:var(--on-surface-var2);text-decoration:line-through}
+.warmcool{display:flex;gap:12px;font-size:13px;color:var(--on-surface-var);line-height:1.6;padding:2px 0}
+.warmcool b{flex:none;font-size:11px;letter-spacing:.08em;color:var(--on-surface-var2);padding-top:3px;width:32px;text-transform:uppercase}
+
+/* ================= 按钮 ================= */
+.btn{
+  border:1px solid var(--outline);background:transparent;color:var(--primary);
+  font-size:14px;font-weight:600;padding:10px 18px;border-radius:100px;cursor:pointer;
+  font-family:inherit;transition:.16s;
+}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn.tonal{background:var(--primary-container);color:var(--on-primary-container);border-color:transparent}
+.btn.on{background:var(--primary-container);color:var(--on-primary-container);border-color:transparent}
+.btn.full{width:100%;margin-top:12px;padding:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ================= 本周 ================= */
+.week{display:flex;flex-direction:column;gap:8px}
+.day{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;
+  background:var(--surface);cursor:pointer;box-shadow:var(--shadow);
+}
+html[data-theme="dark"] .day{box-shadow:none;border:1px solid var(--outline)}
+.day .dw{flex:none;width:42px}
+.day .dw i{display:block;font-style:normal;font-size:15px;font-weight:600}
+.day .dw em{display:block;font-style:normal;font-size:11px;color:var(--on-surface-var2);margin-top:3px;font-variant-numeric:tabular-nums}
+.day .ct{flex:1;min-width:0}
+.day .ct b{display:block;font-size:14.5px;font-weight:500}
+.day .ct span{display:block;font-size:12px;color:var(--on-surface-var);margin-top:3px}
+.day.today{background:var(--primary-container);color:var(--on-primary-container);box-shadow:none}
+html[data-theme="dark"] .day.today{border-color:transparent}
+.day.today .ct span{color:inherit;opacity:.72}
+.day.rest .ct b{color:var(--on-surface-var)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--on-surface-var2);opacity:.4}
+.dot.ok{background:var(--primary);opacity:1}
+.dot.now{background:var(--primary);opacity:1;box-shadow:0 0 0 4px var(--scrim)}
+
+/* ================= 记录 ================= */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{background:var(--surface);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+html[data-theme="dark"] .mini{box-shadow:none;border:1px solid var(--outline)}
+.mini em{font-style:normal;font-size:11px;letter-spacing:.1em;color:var(--on-surface-var2);font-weight:600;text-transform:uppercase}
+.mini b{display:block;font-size:28px;font-weight:500;margin-top:8px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mini b i{font-style:normal;font-size:13px;color:var(--on-surface-var);font-weight:500;margin-left:3px}
+.logrow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--outline);font-size:14px}
+.logrow:last-child{border-bottom:0}
+.logrow em{font-style:normal;color:var(--on-surface-var);font-size:13px;font-variant-numeric:tabular-nums}
+.empty{color:var(--on-surface-var);font-size:13px;text-align:center;padding:24px 0;line-height:1.6}
+
+/* ================= 设置 ================= */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--outline)}
+.row:last-child{border-bottom:0}
+.row .lb{font-size:14.5px;font-weight:500}
+.row .hint{font-size:12px;color:var(--on-surface-var);margin-top:4px;line-height:1.5}
+.dows{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:14px}
+.dow{
+  width:100%;aspect-ratio:1;height:auto;min-width:0;border-radius:13px;border:1px solid var(--outline);background:transparent;
+  display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--on-surface-var);cursor:pointer;
+  padding:0;line-height:1;
+  transition:transform .18s cubic-bezier(.2,1.4,.4,1),background .2s,border-color .2s,color .2s;font-family:inherit;
+}
+.dow:active{transform:scale(.94)}
+.dow.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.dow.off{opacity:.28}
+input[type=time]{
+  background:var(--surface-1);border:1px solid var(--outline);color:var(--on-surface);
+  border-radius:14px;padding:9px 12px;font-size:15px;font-family:inherit;font-variant-numeric:tabular-nums;
+}
+.seg{display:flex;gap:8px;margin-top:12px}
+.seg .btn{flex:1;padding:11px 8px;font-size:13px}
+.note{font-size:12px;color:var(--on-surface-var);line-height:1.7;margin-top:12px}
+.note.ok{color:var(--primary)}
+.note.warn{color:#d93025}
+.paste{
+  width:100%;min-height:108px;margin:12px 0 10px;padding:12px 14px;box-sizing:border-box;
+  border-radius:16px;border:1px solid var(--outline);background:var(--surface-2);color:var(--on-surface);
+  font:400 13px/1.7 inherit;resize:vertical;outline:none;
+}
+.paste:focus{border-color:var(--primary)}
+.paste::placeholder{color:var(--on-surface-var2,#98a1ad)}
+.note b{color:var(--on-surface)}
+
+/* ================= 底部导航 ================= */
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:var(--surface);
+  border-top:1px solid var(--outline);
+  padding:8px 0 calc(10px + env(safe-area-inset-bottom));
+  display:flex;justify-content:space-around;max-width:600px;margin:0 auto;
+  transition:background .25s ease;
+  overflow:hidden;
+}
+nav .nav-ind{
+  position:absolute;left:0;top:8px;width:56px;height:30px;border-radius:100px;pointer-events:none;
+  background:var(--primary-container);opacity:0;z-index:0;
+  transition:opacity .1s ease;
+}
+nav button{
+  background:none;border:0;color:var(--on-surface-var);font-size:11.5px;font-weight:500;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 12px;cursor:pointer;
+  position:relative;z-index:1;transition:color .3s ease;
+}
+nav .pill{width:56px;height:30px;border-radius:100px;display:grid;place-items:center;transition:background .2s}
+nav .pill svg{transition:transform .16s cubic-bezier(.34,1.28,.32,1)}
+nav button.on{color:var(--on-primary-container)}
+nav button.on .pill{background:transparent}
+nav button.on .pill svg{transform:scale(1.08)}
+nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@keyframes pageIn{
+  from{opacity:0;transform:translateY(10px) scale(.994)}
+  to{opacity:1;transform:none}
+}
+#view.page-enter{animation:pageIn .3s cubic-bezier(.32,.72,0,1) both}
+
+/* ================= 配色 ================= */
+.swatches{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;padding:2px}
+.sw{
+  position:relative;width:34px;height:34px;border-radius:50%;border:0;padding:0;background:var(--sw);
+  cursor:pointer;transition:transform .24s cubic-bezier(.2,1.4,.4,1),box-shadow .24s ease;
+  box-shadow:0 2px 8px rgba(60,64,67,.22);
+}
+.sw::after{
+  content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--sw);
+  opacity:0;transform:scale(.82);transition:opacity .26s ease,transform .26s cubic-bezier(.2,1.4,.4,1);
+}
+.sw.on{transform:scale(1.05)}
+.sw.on::after{opacity:1;transform:scale(1)}
+.sw:active{transform:scale(.9)}
+</style>
+
+
+
+
+
+
+
+<!--SKIN:APPLE-->
+<style id="skinApple">
+html[data-skin="apple"][data-theme="light"]{
+  --txt:#0a0d16;
+  --txt2:rgba(12,18,34,.62);
+  --txt3:rgba(12,18,34,.42);
+
+  --glass:rgba(255,255,255,.30);
+  --glass-2:rgba(255,255,255,.18);
+  --glass-strong:rgba(255,255,255,.55);
+  --sheen:linear-gradient(155deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.16) 46%,rgba(255,255,255,.30) 78%,rgba(255,255,255,.55) 100%);
+
+  --edge:rgba(255,255,255,.92);
+  --edge-soft:rgba(255,255,255,.55);
+  --hair:rgba(12,18,34,.10);
+
+  --accent:#0071e3;
+  --accent-2:#4fb0ff;
+  --accent-tint:rgba(0,113,227,.16);
+  --on-accent:#fff;
+
+  --shadow:0 16px 38px rgba(28,48,92,.16), 0 3px 10px rgba(28,48,92,.08);
+  --inner:inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1.5px 0 rgba(255,255,255,.42), inset 0 0 26px rgba(255,255,255,.34);
+  --nav-bg:rgba(255,255,255,.34);
+}
+html[data-skin="apple"][data-theme="dark"]{
+  --txt:#f6f7fb;
+  --txt2:rgba(238,241,250,.62);
+  --txt3:rgba(238,241,250,.40);
+
+  --glass:rgba(30,33,42,.44);
+  --glass-2:rgba(52,57,70,.28);
+  --glass-strong:rgba(46,51,64,.62);
+  --sheen:linear-gradient(155deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.03) 46%,rgba(255,255,255,.07) 78%,rgba(255,255,255,.16) 100%);
+
+  --edge:rgba(255,255,255,.18);
+  --edge-soft:rgba(255,255,255,.10);
+  --hair:rgba(255,255,255,.09);
+
+  --accent:#4da3ff;
+  --accent-2:#86d5ff;
+  --accent-tint:rgba(77,163,255,.20);
+  --on-accent:#04101f;
+
+  --shadow:0 18px 40px rgba(0,0,0,.46), 0 3px 10px rgba(0,0,0,.3);
+  --inner:inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -1.5px 0 rgba(255,255,255,.05), inset 0 0 26px rgba(255,255,255,.04);
+  --nav-bg:rgba(26,29,38,.52);
+}
+html[data-skin="apple"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html[data-skin="apple"] , html[data-skin="apple"] body{margin:0;padding:0}
+html[data-skin="apple"]{background:#0b0d12}
+html[data-skin="apple"] body{
+  color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  letter-spacing:-.011em;
+  padding-bottom:calc(132px + env(safe-area-inset-bottom));
+  min-height:100vh;position:relative;overflow-x:hidden;
+  background:var(--bg-base);
+  transition:color .3s ease;
+}
+html[data-skin="apple"] body::before{
+  content:"";position:fixed;inset:-30%;z-index:-2;
+  background:
+    radial-gradient(38% 30% at 12% 8%,  var(--blob1) 0%, transparent 64%),
+    radial-gradient(36% 30% at 88% 4%,  var(--blob2) 0%, transparent 62%),
+    radial-gradient(42% 36% at 92% 78%, var(--blob3) 0%, transparent 64%),
+    radial-gradient(38% 32% at 6% 86%,  var(--blob4) 0%, transparent 62%),
+    radial-gradient(30% 26% at 52% 44%, var(--blob5) 0%, transparent 66%);
+  filter:blur(18px) saturate(150%);
+  animation:drift 28s ease-in-out infinite alternate;
+}
+html[data-skin="apple"] body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:var(--bg-veil);
+}
+html[data-skin="apple"][data-theme="light"] body{
+  --bg-base:#dfe9fb;
+  --blob1:#6aa8ff;
+  --blob2:#ff8ec6;
+  --blob3:#5fe0b4;
+  --blob4:#a98cff;
+  --blob5:#8fd4ff;
+  --bg-veil:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.26));
+}
+html[data-skin="apple"][data-theme="dark"] body{
+  --bg-base:#080a10;
+  --blob1:#1e4fa8;
+  --blob2:#7a2160;
+  --blob3:#0a6b5c;
+  --blob4:#3a2c8f;
+  --blob5:#124a6e;
+  --bg-veil:linear-gradient(180deg,rgba(4,6,10,.28),rgba(4,6,10,.60));
+}
+
+
+@keyframes drift{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(2.4%,-2%,0) scale(1.05)}
+  100%{transform:translate3d(-2.2%,2.4%,0) scale(1.02)}
+}
+html[data-skin="apple"] .wrap{max-width:600px;margin:0 auto;padding:0 14px 24px;position:relative}
+html[data-skin="apple"] .card , html[data-skin="apple"] .hero , html[data-skin="apple"] .mini , html[data-skin="apple"] .day , html[data-skin="apple"] nav , html[data-skin="apple"] .appbar , html[data-skin="apple"] .btn , html[data-skin="apple"] .textbtn , html[data-skin="apple"] .dow , html[data-skin="apple"] input[type=time] , html[data-skin="apple"] .check , html[data-skin="apple"] .iconbtn{
+  -webkit-backdrop-filter:blur(30px) saturate(200%);
+  backdrop-filter:blur(30px) saturate(200%);
+}
+html[data-skin="apple"] .appbar{
+  position:sticky;top:0;z-index:30;
+  margin:calc(8px + env(safe-area-inset-top)) auto 4px;
+  width:calc(100% - 28px);max-width:572px;
+  padding:12px 16px;display:flex;align-items:center;gap:12px;
+  border-radius:26px;
+  background:linear-gradient(125deg,var(--acc-16,rgba(0,113,227,.16)) 0%,var(--acc-8,rgba(0,113,227,.08)) 42%,rgba(255,255,255,0) 74%),var(--sheen),var(--glass);
+  border:1px solid var(--edge);
+  box-shadow:var(--shadow),var(--inner);
+  overflow:hidden;
+}
+html[data-skin="apple"] .appbar .tt{flex:1;min-width:0;position:relative;z-index:1}
+html[data-skin="apple"] .appbar .tt small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);font-weight:650}
+html[data-skin="apple"] .appbar .tt h1{font-size:21px;margin:4px 0 0;font-weight:650;letter-spacing:-.025em;line-height:1.2}
+html[data-skin="apple"] .iconbtn{
+  flex:none;width:42px;height:42px;border-radius:50%;
+  border:1px solid var(--edge);background:var(--sheen),var(--glass-2);
+  display:grid;place-items:center;color:var(--txt);cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 4px 12px rgba(28,48,92,.10);
+  transition:transform .22s cubic-bezier(.2,1.4,.4,1),background .2s;
+  position:relative;z-index:1;
+}
+html[data-skin="apple"] .iconbtn:active{transform:scale(.9)}
+html[data-skin="apple"] .iconbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html[data-skin="apple"] .card{
+  position:relative;
+  background:var(--sheen),var(--glass);
+  border:1px solid var(--edge);
+  border-radius:26px;padding:18px;
+  box-shadow:var(--shadow),var(--inner);
+  overflow:hidden;
+}
+html[data-skin="apple"] .card > *{position:relative;z-index:1}
+html[data-skin="apple"] .card + .card{margin-top:12px}
+html[data-skin="apple"] .sect{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--txt3);margin:26px 6px 10px;text-transform:uppercase}
+html[data-skin="apple"] .sect-row{display:flex;align-items:center;justify-content:space-between;margin:26px 6px 10px}
+html[data-skin="apple"] .sect-row .sect{margin:0}
+html[data-skin="apple"] .hero{
+  position:relative;overflow:hidden;border-radius:30px;padding:22px;
+  background:
+    linear-gradient(150deg,var(--acc-30,rgba(0,113,227,.30)) 0%,var(--acc-16,rgba(120,200,255,.16)) 42%,rgba(255,255,255,.10) 100%),
+    var(--sheen),var(--glass);
+  border:1px solid var(--edge);
+  box-shadow:var(--shadow),var(--inner);
+  color:var(--txt);
+}
+html[data-skin="apple"][data-theme="dark"] .hero{
+  background:
+    linear-gradient(150deg,var(--acc-26,rgba(77,163,255,.26)) 0%,var(--acc-deep,rgba(30,80,150,.18)) 46%,rgba(255,255,255,.04) 100%),
+    var(--sheen),var(--glass);
+}
+html[data-skin="apple"] .hero::before{
+  content:"";position:absolute;top:-40%;left:-60%;width:70%;height:180%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+  transform:translateX(-40%) rotate(8deg);
+  animation:sheenSweep 7s ease-in-out infinite;
+  pointer-events:none;
+}
+html[data-skin="apple"][data-theme="dark"] .hero::before{background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent)}
+
+@keyframes sheenSweep{
+  0%,55%{transform:translateX(-60%) rotate(8deg);opacity:0}
+  70%{opacity:.9}
+  100%{transform:translateX(220%) rotate(8deg);opacity:0}
+}
+html[data-skin="apple"] .hero::after{
+  content:"";position:absolute;right:-50px;top:-70px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,var(--acc-glow,rgba(122,211,255,.65)),transparent 68%);
+  filter:blur(4px);pointer-events:none;
+}
+html[data-skin="apple"] .hero.rest{background:var(--sheen),var(--glass)}
+html[data-skin="apple"] .hero.rest::after{opacity:.3}
+html[data-skin="apple"] .hero .pill{
+  display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  padding:7px 13px;border-radius:100px;color:var(--txt);
+  background:var(--glass-strong);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  position:relative;z-index:2;
+}
+html[data-skin="apple"] .hero h2{font-size:28px;margin:14px 0 6px;font-weight:700;letter-spacing:-.035em;line-height:1.15;padding-right:64px;position:relative;z-index:1}
+html[data-skin="apple"] .hero .sub{font-size:14px;color:var(--txt2);position:relative;z-index:1}
+html[data-skin="apple"] .stats{display:flex;gap:24px;margin-top:20px;position:relative;z-index:1}
+html[data-skin="apple"] .stats div{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;color:var(--txt3)}
+html[data-skin="apple"] .stats b{display:block;font-size:22px;font-weight:700;margin-top:5px;color:var(--txt);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+html[data-skin="apple"] .ring{
+  position:absolute;right:18px;top:18px;width:62px;height:62px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;
+  background:conic-gradient(var(--accent) calc(var(--p) * 1%),rgba(120,150,190,.26) 0);
+  z-index:3;
+  transition:--p .9s cubic-bezier(.32,.72,0,1);
+}
+html[data-skin="apple"] .ring::after{
+  content:"";position:absolute;inset:5px;border-radius:50%;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+}
+html[data-skin="apple"] .ring span{position:relative;z-index:1}
+html[data-skin="apple"] .ex{display:flex;gap:14px;align-items:flex-start;padding:15px 0;border-bottom:1px solid var(--hair)}
+html[data-skin="apple"] .ex:first-child{padding-top:2px}
+html[data-skin="apple"] .ex:last-child{border-bottom:0;padding-bottom:2px}
+html[data-skin="apple"] .ex .idx{
+  flex:none;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;
+  background:var(--accent-tint);color:var(--accent);font-size:11.5px;font-weight:750;
+  font-variant-numeric:tabular-nums;letter-spacing:0;margin-top:1px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+  transition:background .3s ease,color .3s ease,opacity .3s ease;
+}
+html[data-skin="apple"][data-theme="dark"] .ex .idx{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-skin="apple"] .ex.done .idx{opacity:.42}
+html[data-skin="apple"] .ex .info{flex:1;min-width:0}
+html[data-skin="apple"] .ex .nm{font-size:15.5px;font-weight:650;line-height:1.35;letter-spacing:-.015em}
+html[data-skin="apple"] .ex .meta{font-size:13px;color:var(--accent);margin-top:4px;font-weight:650;font-variant-numeric:tabular-nums}
+html[data-skin="apple"] .ex .tip{font-size:12px;color:var(--txt2);margin-top:6px;line-height:1.55}
+html[data-skin="apple"] .check{
+  flex:none;width:27px;height:27px;border-radius:50%;
+  border:1px solid var(--edge);
+  background:var(--sheen),var(--glass-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 2px 6px rgba(28,48,92,.10);
+  display:grid;place-items:center;margin-top:1px;cursor:pointer;
+  transition:transform .22s cubic-bezier(.2,1.4,.4,1),background .22s,border-color .22s;
+}
+html[data-skin="apple"] .check svg{width:14px;height:14px;opacity:0;transition:opacity .18s}
+html[data-skin="apple"] .check:active{transform:scale(.86)}
+html[data-skin="apple"] .check.on{
+  background:linear-gradient(160deg,var(--accent-2),var(--accent));
+  border-color:transparent;color:#fff;
+  box-shadow:0 4px 12px var(--accent-tint), inset 0 1px 0 rgba(255,255,255,.5);
+}
+html[data-skin="apple"] .check.on svg{opacity:1}
+
+@keyframes checkPop{
+  0%{transform:scale(.3);opacity:0}
+  55%{transform:scale(1.18);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+html[data-skin="apple"] .check.pop svg{animation:checkPop .5s cubic-bezier(.2,1.5,.4,1)}
+html[data-skin="apple"] .ex{will-change:auto}
+html[data-skin="apple"] .ex.done .nm{color:var(--txt2);text-decoration:line-through;text-decoration-thickness:1px}
+html[data-skin="apple"] .ex.done .meta{opacity:.6}
+html[data-skin="apple"] .warmcool{display:flex;gap:12px;font-size:13px;color:var(--txt2);line-height:1.6;padding:2px 0}
+html[data-skin="apple"] .warmcool b{flex:none;font-size:10.5px;letter-spacing:.08em;color:var(--txt3);padding-top:4px;width:32px;text-transform:uppercase}
+html[data-skin="apple"] .btn{
+  border:1px solid var(--edge);background:var(--sheen),var(--glass-2);color:var(--txt);
+  font-size:14px;font-weight:650;padding:11px 18px;border-radius:100px;cursor:pointer;
+  font-family:inherit;letter-spacing:-.01em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 4px 12px rgba(28,48,92,.10);
+  transition:transform .18s cubic-bezier(.2,1.4,.4,1),background .18s;
+}
+html[data-skin="apple"] .btn:active{transform:scale(.955)}
+html[data-skin="apple"] .btn.pri{
+  background:linear-gradient(160deg,var(--accent-2),var(--accent));
+  color:#fff;border-color:transparent;
+  box-shadow:0 8px 22px var(--accent-tint), inset 0 1px 0 rgba(255,255,255,.45);
+}
+html[data-skin="apple"] .btn.tonal{background:var(--accent-tint);color:var(--accent);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+html[data-skin="apple"] .btn.on{background:var(--accent-tint);color:var(--accent);border-color:transparent}
+html[data-skin="apple"] .btn.full{width:100%;margin-top:12px;padding:14px}
+html[data-skin="apple"] .btns{display:flex;gap:8px;flex-wrap:wrap}
+html[data-skin="apple"] .textbtn{
+  background:var(--sheen),var(--glass-2);border:1px solid var(--edge);color:var(--accent);
+  font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:0;
+  padding:8px 14px;border-radius:100px;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 3px 10px rgba(28,48,92,.08);
+  transition:transform .18s cubic-bezier(.2,1.4,.4,1),background .2s;
+}
+html[data-skin="apple"] .textbtn:active{transform:scale(.95)}
+html[data-skin="apple"] .textbtn.pop{animation:labelPop .45s cubic-bezier(.2,1.5,.4,1)}
+
+@keyframes labelPop{0%{transform:scale(.9);opacity:.6}55%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+html[data-skin="apple"] .textbtn.active{
+  background:linear-gradient(160deg,var(--accent-2),var(--accent));
+  color:#fff;border-color:transparent;
+  box-shadow:0 6px 18px var(--accent-tint), inset 0 1px 0 rgba(255,255,255,.45);
+}
+html[data-skin="apple"] .week{display:flex;flex-direction:column;gap:9px}
+html[data-skin="apple"] .day{
+  display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:24px;
+  background:var(--sheen),var(--glass);
+  border:1px solid var(--edge);
+  box-shadow:var(--shadow),var(--inner);
+  cursor:pointer;position:relative;overflow:hidden;
+}
+html[data-skin="apple"] .day .dw{flex:none;width:44px}
+html[data-skin="apple"] .day .dw i{display:block;font-style:normal;font-size:15px;font-weight:650}
+html[data-skin="apple"] .day .dw em{display:block;font-style:normal;font-size:11px;color:var(--txt3);margin-top:3px;font-variant-numeric:tabular-nums}
+html[data-skin="apple"] .day .ct{flex:1;min-width:0}
+html[data-skin="apple"] .day .ct b{display:block;font-size:14.5px;font-weight:650}
+html[data-skin="apple"] .day .ct span{display:block;font-size:12px;color:var(--txt2);margin-top:3px}
+html[data-skin="apple"] .day.today{
+  background:
+    linear-gradient(120deg,var(--acc-24,rgba(0,113,227,.24)),var(--acc-12,rgba(120,200,255,.12)) 55%,rgba(255,255,255,.10)),
+    var(--sheen),var(--glass);
+  border-color:var(--acc-42,rgba(0,113,227,.42));
+}
+html[data-skin="apple"][data-theme="dark"] .day.today{
+  background:
+    linear-gradient(120deg,var(--acc-26,rgba(77,163,255,.26)),var(--acc-deep,rgba(30,80,150,.14)) 55%,rgba(255,255,255,.03)),
+    var(--sheen),var(--glass);
+  border-color:var(--acc-45,rgba(77,163,255,.45));
+}
+html[data-skin="apple"] .day.rest .ct b{color:var(--txt2)}
+html[data-skin="apple"] .dot{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(110,130,160,.45)}
+html[data-skin="apple"] .dot.ok{background:var(--accent);box-shadow:0 0 10px var(--accent-tint)}
+html[data-skin="apple"] .dot.now{background:var(--accent);box-shadow:0 0 0 4px var(--accent-tint)}
+html[data-skin="apple"] .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html[data-skin="apple"] .mini{
+  background:var(--sheen),var(--glass);border:1px solid var(--edge);border-radius:26px;padding:18px;
+  box-shadow:var(--shadow),var(--inner);position:relative;overflow:hidden;
+}
+html[data-skin="apple"] .mini em{font-style:normal;font-size:10.5px;letter-spacing:.1em;color:var(--txt3);font-weight:650;text-transform:uppercase}
+html[data-skin="apple"] .mini b{display:block;font-size:30px;font-weight:700;margin-top:8px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+html[data-skin="apple"] .mini b i{font-style:normal;font-size:13px;color:var(--txt2);font-weight:550;margin-left:3px}
+html[data-skin="apple"] .logrow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--hair);font-size:14px}
+html[data-skin="apple"] .logrow:last-child{border-bottom:0}
+html[data-skin="apple"] .logrow em{font-style:normal;color:var(--txt2);font-size:13px;font-variant-numeric:tabular-nums}
+html[data-skin="apple"] .empty{color:var(--txt2);font-size:13px;text-align:center;padding:24px 0;line-height:1.6}
+html[data-skin="apple"] .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--hair)}
+html[data-skin="apple"] .row:last-child{border-bottom:0}
+html[data-skin="apple"] .row .lb{font-size:14.5px;font-weight:650}
+html[data-skin="apple"] .row .hint{font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.5;font-weight:400}
+html[data-skin="apple"] .dows{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:14px}
+html[data-skin="apple"] .dow{
+  width:100%;aspect-ratio:1;height:auto;min-width:0;border-radius:13px;border:1px solid var(--edge);background:var(--sheen),var(--glass-2);
+  display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--txt2);cursor:pointer;
+  font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.8);padding:0;line-height:1;
+  transition:transform .18s cubic-bezier(.2,1.4,.4,1),background .2s;
+}
+html[data-skin="apple"] .dow:active{transform:scale(.93)}
+html[data-skin="apple"] .dow.on{
+  background:linear-gradient(160deg,var(--accent-2),var(--accent));
+  border-color:transparent;color:#fff;
+  box-shadow:0 5px 16px var(--accent-tint), inset 0 1px 0 rgba(255,255,255,.45);
+}
+html[data-skin="apple"] .dow.off{opacity:.32}
+html[data-skin="apple"] input[type=time]{
+  background:var(--sheen),var(--glass-2);border:1px solid var(--edge);color:var(--txt);
+  border-radius:16px;padding:10px 14px;font-size:15px;font-family:inherit;
+  font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+html[data-skin="apple"] .seg{display:flex;gap:8px;margin-top:14px}
+html[data-skin="apple"] .seg .btn{flex:1;padding:12px 8px;font-size:13px}
+html[data-skin="apple"] .note{font-size:12px;color:var(--txt2);line-height:1.7;margin-top:12px}
+html[data-skin="apple"] .note b{color:var(--txt)}
+html[data-skin="apple"] nav{
+  position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;
+  background:linear-gradient(0deg,var(--acc-12,rgba(0,113,227,.12)) 0%,rgba(255,255,255,0) 62%),var(--sheen),var(--nav-bg);
+  border:1px solid var(--edge);
+  border-radius:30px;padding:8px 6px;
+  display:flex;justify-content:space-around;
+  max-width:576px;margin:0 auto;
+  box-shadow:0 18px 40px rgba(20,36,72,.22), inset 0 1.5px 0 rgba(255,255,255,.9);
+  overflow:hidden;
+  transition:background .3s ease;
+}
+html[data-skin="apple"][data-theme="dark"] nav{box-shadow:0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12)}
+html[data-skin="apple"] nav .nav-ind{
+  position:absolute;left:0;top:8px;width:54px;height:30px;border-radius:100px;pointer-events:none;
+  background:linear-gradient(155deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.66) 46%,rgba(255,255,255,.9) 100%),var(--navind,rgba(0,113,227,.14));
+  -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 3px 10px rgba(28,48,92,.14), 0 0 18px var(--navind-glow,rgba(0,113,227,.16)), inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(255,255,255,.5);
+  opacity:0;z-index:0;transform-origin:50% 50%;will-change:transform,width;
+  transition:opacity .12s ease;
+}
+html[data-skin="apple"][data-theme="dark"] nav .nav-ind{
+  background:linear-gradient(155deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.08) 46%,rgba(255,255,255,.16) 100%);
+  border-color:rgba(255,255,255,.22);
+  box-shadow:0 3px 12px rgba(0,0,0,.42), 0 0 20px var(--navind-glow,rgba(77,163,255,.24)), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.08);
+}
+html[data-skin="apple"] nav .nav-ind::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 92% at 24% 10%,rgba(255,255,255,.98),rgba(255,255,255,0) 62%);
+  opacity:.92;
+}
+html[data-skin="apple"] nav .nav-ind::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(125% 115% at 80% 104%,var(--navind,rgba(0,113,227,.18)),rgba(255,255,255,0) 68%);
+  opacity:.9;
+}
+html[data-skin="apple"][data-theme="dark"] nav .nav-ind::before{opacity:.3}
+html[data-skin="apple"][data-theme="dark"] nav .nav-ind::after{opacity:1}
+
+@keyframes pageIn{
+  from{opacity:0;transform:translateY(10px) scale(.994)}
+  to{opacity:1;transform:none}
+}
+html[data-skin="apple"] #view.page-enter{animation:pageIn .3s cubic-bezier(.32,.72,0,1) both}
+html[data-skin="apple"] nav button{
+  background:none;border:0;color:var(--txt3);font-size:11px;font-weight:600;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 12px;cursor:pointer;
+  position:relative;z-index:1;letter-spacing:0;
+  transition:color .25s;
+}
+html[data-skin="apple"] nav .pill{
+  width:54px;height:30px;border-radius:100px;display:grid;place-items:center;
+  transition:transform .25s cubic-bezier(.2,1.4,.4,1);
+}
+html[data-skin="apple"] nav button.on{color:var(--txt);font-weight:700}
+html[data-skin="apple"] nav button.on .pill{background:none!important;box-shadow:none!important;transform:none!important}
+html[data-skin="apple"] nav button.on svg{color:var(--accent);transform:scale(1.06)}
+html[data-skin="apple"] nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:color .25s,transform .34s cubic-bezier(.34,1.28,.32,1)}
+html[data-skin="apple"] .swatches{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;padding:2px}
+html[data-skin="apple"] .sw{
+  position:relative;width:34px;height:34px;border-radius:50%;border:0;padding:0;background:var(--sw);
+  cursor:pointer;transition:transform .24s cubic-bezier(.2,1.4,.4,1),box-shadow .24s ease;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.55), 0 6px 16px rgba(28,48,92,.22);
+}
+html[data-skin="apple"][data-theme="dark"] .sw{box-shadow:inset 0 2px 4px rgba(255,255,255,.28), 0 6px 18px rgba(0,0,0,.42)}
+html[data-skin="apple"] .sw::after{
+  content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--sw);
+  opacity:0;transform:scale(.82);transition:opacity .26s ease,transform .26s cubic-bezier(.2,1.4,.4,1);
+  box-shadow:0 0 14px color-mix(in srgb, var(--sw) 45%, transparent);
+}
+html[data-skin="apple"] .sw.on{transform:scale(1.05)}
+html[data-skin="apple"] .sw.on::after{opacity:1;transform:scale(1)}
+html[data-skin="apple"] .sw:active{transform:scale(.9)}
+
+</style>
+<!--/SKIN:APPLE-->
+</head>
+<body>
+
+<div class="appbar">
+  <div class="tt">
+    <small id="barDate">—</small>
+    <h1 id="barTitle">训练日</h1>
+  </div>
+  <button class="iconbtn" onclick="toggleTheme()" title="切换深色/浅色">
+    <svg id="themeIcon" viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+  </button>
+</div>
+
+<div class="wrap" id="view"></div>
+
+<nav>
+  <div class="nav-ind" id="navInd"></div>
+  <button data-tab="today" onclick="go('today')">
+    <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="4.2"/><path d="M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg></span>
+    <span>今天</span>
+  </button>
+  <button data-tab="week" onclick="go('week')">
+    <span class="pill"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+    <span>本周</span>
+  </button>
+  <button data-tab="log" onclick="go('log')">
+    <span class="pill"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+    <span>记录</span>
+  </button>
+  <button data-tab="set" onclick="go('set')">
+    <span class="pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></span>
+    <span>设置</span>
+  </button>
+</nav>
+
+<script>
+/* =========================================================
+   计划（按周几固定：0=周日 … 6=周六）
+   ========================================================= */
+const DEFAULT_WEEK = {
+  1:{ name:'全身力量 A', sub:'腿 · 胸 · 背 · 肩', dur:'约 35 分钟',
+      warm:'快走或单车 5 分钟 + 动态拉伸',
+      cool:'5 分钟慢走 + 拉伸',
+      ex:[
+        {n:'腿举 / 高脚杯深蹲', s:'2 组 × 10–12 次', t:'全脚掌压地，膝盖跟脚尖同向，下放慢一点'},
+        {n:'坐姿器械推胸',      s:'2 组 × 10–12 次', t:'手柄对准胸线，肩胛收紧别耸肩'},
+        {n:'坐姿绳索划船',      s:'2 组 × 12 次',     t:'先收肩胛再拉，回放控制住'},
+        {n:'哑铃罗马尼亚硬拉',  s:'2 组 × 10 次',     t:'髋往后推，背保持平，感受大腿后侧'},
+        {n:'哑铃侧平举',        s:'2 组 × 12 次',     t:'轻重量，抬到与肩同高就停'},
+        {n:'平板支撑',          s:'2 组 × 20–30 秒',  t:'屁股别翘，收紧腹部，均匀呼吸'}
+      ]},
+  2:{ name:'全身力量 A+', sub:'自重 + 弹力带组合', dur:'约 25 分钟',
+      warm:'3 分钟原地活动 + 开合跳 30 秒',
+      cool:'拉伸腿后侧与胸背',
+      ex:[
+        {n:'箱式深蹲 / 自重深蹲',     s:'3 组 × 10–12 次',  t:'臀部后坐，膝盖不过度前顶'},
+        {n:'臀桥',                    s:'3 组 × 12–15 次',  t:'顶端夹臀停 1 秒，别用腰顶'},
+        {n:'上斜俯卧撑 / 跪姿俯卧撑', s:'3 组 × 8–12 次',   t:'手撑高一点更省力，身体保持一条直线'},
+        {n:'弹力带划船',              s:'3 组 × 12 次',     t:'手肘贴身向后，肩胛后收再回放'},
+        {n:'平板支撑',                s:'2–3 组 × 30–45 秒', t:'腹部收紧，不要塌腰'},
+        {n:'提踵',                    s:'2 组 × 15 次',     t:'顶端停 1 秒，全幅度下沉'}
+      ]},
+  3:{ name:'全身力量 B', sub:'腿 · 胸 · 背 · 手臂', dur:'约 35 分钟',
+      warm:'热身 5–10 分钟（单车 / 快走 + 动态拉伸）',
+      cool:'冷身拉伸 5 分钟',
+      ex:[
+        {n:'史密斯深蹲 / 腿举',  s:'2 组 × 10–12 次', t:'膝盖跟脚尖同向，下放到底不弹'},
+        {n:'上斜哑铃卧推（轻）', s:'2 组 × 10–12 次', t:'靠背 30°，下放到肘略低于肩'},
+        {n:'高位下拉',           s:'2 组 × 10–12 次', t:'先沉肩再拉，别用手臂硬拽'},
+        {n:'臀桥 / 髋外展',      s:'2 组 × 12–15 次', t:'收臀发力，动作末端停一下'},
+        {n:'绳索下压',           s:'2 组 × 12 次',    t:'大臂夹紧身侧，只有小臂动'},
+        {n:'卷腹',               s:'2 组 × 12–15 次', t:'用腹卷起，不要用手拽脖子'}
+      ]},
+  5:{ name:'全身力量 C', sub:'单腿 · 肩 · 背 · 手臂', dur:'约 35 分钟',
+      warm:'热身 5–10 分钟',
+      cool:'冷身拉伸 5 分钟',
+      ex:[
+        {n:'哑铃分腿蹲 / 箭步蹲', s:'2 组 × 每侧 8–10 次', t:'前脚踩稳，重心垂直上下'},
+        {n:'坐姿哑铃推肩',        s:'2 组 × 10–12 次',    t:'别塌腰顶髋借力，肘在身体正侧方'},
+        {n:'坐姿划船',            s:'2 组 × 12 次',       t:'胸口挺起，收肩胛'},
+        {n:'腿弯举',              s:'2 组 × 12 次',       t:'下放慢，别靠惯性甩'},
+        {n:'哑铃弯举',            s:'2 组 × 12 次',       t:'大臂不动，下放 3 秒'},
+        {n:'面拉',                s:'2 组 × 12–15 次',    t:'拉到额头高度，手肘高于手腕'},
+        {n:'平板支撑',            s:'2 组 × 20–30 秒',    t:'腹部收紧，别憋气'}
+      ]},
+  6:{ name:'全身力量 B+', sub:'腿 · 背 · 肩 · 核心', dur:'约 25 分钟',
+      warm:'3 分钟活动 + 徒手深蹲 15 次',
+      cool:'拉伸腿后侧与侧腰',
+      ex:[
+        {n:'分腿蹲 / 箭步蹲',            s:'2–3 组 × 每腿 8–10 次', t:'后脚虚点，前腿发力起身'},
+        {n:'罗马尼亚硬拉（哑铃/弹力带）', s:'3 组 × 10–12 次',       t:'髋后移，背平，感受大腿后侧'},
+        {n:'弹力带坐姿划船 / 俯身划船',   s:'3 组 × 12 次',          t:'收肩胛，回放控制住'},
+        {n:'哑铃 / 弹力带肩推',          s:'2–3 组 × 10 次',        t:'核心收紧，别用腰顶上'},
+        {n:'死虫',                       s:'2–3 组 × 每侧 10 次',   t:'腰贴地，对侧手脚慢慢伸展'},
+        {n:'侧平板',                     s:'2 组 × 每侧 20–30 秒',  t:'髋部顶高，身体一条直线'}
+      ]}
+};
+
+/* 当前生效的计划（导入后可替换）；键是星期，0=周日 */
+const WEEK = {};
+function applyPlan(plan){
+  Object.keys(WEEK).forEach(function(k){ delete WEEK[k]; });
+  if(!plan || typeof plan !== 'object') return;
+  Object.keys(plan).forEach(function(k){
+    const d = plan[k];
+    if(d && d.name && Array.isArray(d.ex)) WEEK[k] = d;
+  });
+}
+function defaultPlan(){
+  const p = {};
+  Object.keys(DEFAULT_WEEK).forEach(function(k){ p[k] = DEFAULT_WEEK[k]; });
+  return p;
+}
+const DOW = ['周日','周一','周二','周三','周四','周五','周六'];
+
+/*<<PLAN_PARSER>>*/
+/* =========================================================
+   计划文本解析（纯函数，不碰 state，可被测试单独调用）
+   输出：{ ok, reason, days:[{dow,name,sub,dur,warm,cool,rest,ex:[{n,s,r,t}]}], rest:[dow], stats }
+   ========================================================= */
+const DAY_RE = /(^|[^A-Za-z0-9])((?:Day\s*[1-7])|(?:D\s?[1-7])|(?:(?:周|星期)[一二三四五六日天])|(?:第\s*[1-7]\s*天))/gi;
+const CN_DOW = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'日':0,'天':0};
+const PURPOSE_WORDS = /(建立|提升|强化|补齐|改善|增强|发展|巩固|提高|增加|针对|专注|打造|雕刻|塑造|目标|目的|用于|为了)/;
+const META_WORDS = /(复合动作|孤立动作|组间|休息|间歇|热身|有氧|散步|拉伸|时长|总计|建议|注意|强度|频率|rpe)/i;
+
+function _planNorm(s){
+  return String(s == null ? '' : s)
+    .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 65248); })
+    .replace(/[～〜]/g,'~')
+    .replace(/[–—－]/g,'-')
+    .replace(/\r/g,'')
+    .replace(/[\u3000\t]/g,' ')
+    /* Markdown 痕迹：**加粗**、__下划线__、`代码`、# 标题、- 列表、> 引用 */
+    .replace(/\*\*|__|`+/g,'')
+    .replace(/^[ \t]*#{1,6}[ \t]*/gm,'')
+    .replace(/^[ \t]*[-*+•][ \t]+/gm,'')
+    .replace(/^[ \t]*>[ \t]?/gm,'')
+    .trim();
+}
+/* 动作名清洗：去掉残留符号、序号、首尾标点 */
+function _planName(s){
+  return String(s == null ? '' : s)
+    .replace(/[*#`_~]+/g,' ')
+    .replace(/^\s*\d{1,2}\s*[.、)）](?!\d)\s*/,'')
+    .replace(/^[\s\-·•、,，:：=]+/,'')
+    .replace(/[\s\-·•、,，:：=]+$/,'')
+    .replace(/\s{2,}/g,' ')
+    .trim();
+}
+/* 名字里至少要有 2 个汉字/字母/数字，否则就是空行或纯符号 */
+function _planNameOK(s){
+  return String(s || '').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g,'').length >= 2;
+}
+function _dowOf(mark){
+  var m;
+  if((m = mark.match(/^Day\s*([1-7])/i))) return (+m[1]) % 7;
+  if((m = mark.match(/^D\s?([1-7])/i))) return (+m[1]) % 7;
+  if((m = mark.match(/(?:周|星期)([一二三四五六日天])/))) return CN_DOW[m[1]];
+  if((m = mark.match(/第\s*([1-7])\s*天/))) return (+m[1]) % 7;
+  return null;
+}
+/* 组次：4组×8次 / 3组12次 / 3×10 / 3-4组 / AMRAP */
+function _planSets(frag){
+  var m;
+  if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*组\s*[×xX*]\s*(\d+(?:\s*[-~]\s*\d+)?)\s*次?/)))
+    return {sets:m[1], reps:m[2], i:m.index, len:m[0].length};
+  if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*组\s*(\d+(?:\s*[-~]\s*\d+)?)\s*次/)))
+    return {sets:m[1], reps:m[2], i:m.index, len:m[0].length};
+  if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*[×xX*]\s*(\d+(?:\s*[-~]\s*\d+)?)(?=\s*(?:次|reps?|$|\s|·|-))/)))
+    return {sets:m[1], reps:m[2], i:m.index, len:m[0].length};
+  if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*组/)))
+    return {sets:m[1], reps:'', i:m.index, len:m[0].length};
+  if((m = frag.match(/AMRAP/i)))
+    return {sets:'AMRAP', reps:'', i:m.index, len:m[0].length};
+  return null;
+}
+function _planSText(d){
+  if(!d) return '';
+  if(d.sets === 'AMRAP') return 'AMRAP';
+  var sets = String(d.sets).replace(/\s+/g,'');
+  if(d.reps) return sets + ' 组 × ' + String(d.reps).replace(/\s+/g,'') + ' 次';
+  return sets + ' 组';
+}
+/* 组间休息：120秒 / 90-150 秒 / 2.5~3 分钟 */
+function _planRest(str){
+  var m = String(str || '').match(/(\d+(?:\.\d+)?(?:\s*[-~]\s*\d+(?:\.\d+)?)?)\s*(分钟|min|秒钟|秒|s)(?![a-z])/i);
+  if(!m) return '';
+  var unit = /分|min/i.test(m[2]) ? '分钟' : '秒';
+  return String(m[1]).replace(/\s+/g,'') + ' ' + unit;
+}
+/* 抽出「复合动作 2~3 分钟，孤立动作 60~90 秒」这种两段式休息，只留下时长本身 */
+function _planRestClauses(str){
+  var out = String(str || '').split(/[，,；;]/).map(function(s){
+    var m = /(\d+(?:\.\d+)?(?:\s*[-~～至到]\s*\d+(?:\.\d+)?)?)\s*(分钟|分|min|秒钟|秒)/i.exec(s);
+    if(!m) return '';
+    var unit = /分|min/i.test(m[2]) ? '分钟' : '秒';
+    var kind = /孤立/.test(s) ? '孤立动作 ' : (/复合/.test(s) ? '复合动作 ' : '');
+    return kind + String(m[1]).replace(/\s+/g,'') + ' ' + unit;
+  }).filter(Boolean);
+  return out.join('，');
+}
+function _planBlock(body){
+  var b = _planNorm(body).replace(/^[\s：:、,，.。\-]+/,'').trim();
+  if(!b) return {empty:true};
+  if(/^(休息|恢复|休整|停练|空闲|rest|off)/i.test(b)) return {isRest:true};
+
+  var lines = b.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+  /* 动作名和组次分两行写（很多 AI 生成的计划都这样）：合并成一行再认 */
+  var joined = [];
+  lines.forEach(function(ln){
+    var s = _planSets(ln);
+    var startsWithSets = s && s.i === 0;
+    var prev = joined.length ? joined[joined.length - 1] : '';
+    if(startsWithSets && prev && !_planSets(prev) && !/[（(]/.test(prev)){
+      joined[joined.length - 1] = prev + ' ' + ln;
+      return;
+    }
+    joined.push(ln);
+  });
+  lines = joined;
+  var head = lines.shift() || '';
+  var sub = '';
+  var pm = head.match(/[（(]([^）)]{1,60})[）)]/);
+  if(pm){ sub = pm[1].trim(); head = head.replace(pm[0], ' '); }
+  /* 标题下面单独一行写部位的（「背阔肌、斜方/菱形肌、后束、肱二头」）当副标题 */
+  if(!sub && lines.length){
+    var cand = lines[0];
+    if(cand.length <= 40 && !/\d/.test(cand) &&
+       /(胸|背|肩|腿|臀|臂|腹|核心|斜方|菱形|二头|三头|前束|中束|后束|小腿|腘绳|股四)/.test(cand) &&
+       !/(组|次|分钟|秒)/.test(cand)){
+      sub = cand;
+      lines.shift();
+    }
+  }
+
+  var nameRaw = head, tail = '';
+  var vm = head.match(PURPOSE_WORDS);
+  var sm = _planSets(head);
+  if(vm && (!sm || vm.index < sm.i)){
+    nameRaw = head.slice(0, vm.index);
+    tail = head.slice(vm.index);
+  } else if(sm && sm.i > 0){
+    nameRaw = head.slice(0, sm.i);
+    tail = head.slice(sm.i);
+  }
+  var name = _planName(nameRaw);
+  var dm = name.match(/^(.{1,14}?[日天])/);
+  if(dm && dm[1].length < name.length && !/^(每|今|明|昨|当)/.test(name)) name = dm[1];
+  if(name.length > 20) name = name.slice(0,20).trim();
+  if(!_planNameOK(name)) name = '训练日';
+  sub = _planName(sub);
+
+  var frags = [];
+  (tail ? [tail] : []).concat(lines).forEach(function(chunk){
+    chunk.split(/[\n，,；;。]+/).forEach(function(seg){
+      seg.replace(/(^|[\s，,])(\d{1,2})\s*[.、)）](?!\d)\s*/g, '$1|')
+         .split('|')
+         .forEach(function(part){ if(part && part.trim()) frags.push(part.trim()); });
+    });
+  });
+
+  var ex = [], dayRest = '';
+  frags.forEach(function(f){
+    var d = _planSets(f);
+    if(d){
+      var nm = _planName(f.slice(0, d.i));
+      if(!_planNameOK(nm)) nm = _planName(f.replace(/(\d+(?:\s*[-~]\s*\d+)?)\s*(组|次|分钟|秒)/g,''));
+      if(!_planNameOK(nm)) nm = '动作 ' + (ex.length + 1);
+      var after = f.slice(d.i + d.len)
+        .replace(/\d+(?:\.\d+)?(?:\s*[-~]\s*\d+(?:\.\d+)?)?\s*(?:分钟|min|秒钟|秒|s)(?![a-z])/gi,' ')
+        .replace(/(组间|休息|间歇|每组|间隔)/g,' ')
+        .replace(/[·\-—,，:：]+/g,' ')
+        .trim();
+      after = _planName(after).replace(/^[（(]\s*/,'').replace(/\s*[）)]$/,'').trim();
+      ex.push({ n:nm, s:_planSText(d), r:_planRest(f), t:after });
+      return;
+    }
+    // 「复合动作 2～3 分钟，孤立动作 60～90 秒」：不管被切成几段都拼进当日休息说明
+    if(/(复合|孤立)/.test(f) && /(分钟|秒|min)/i.test(f)){
+      var cl = _planRestClauses(f);
+      if(cl){
+        cl.split('，').forEach(function(x){
+          if(x && dayRest.indexOf(x) < 0) dayRest = dayRest ? dayRest + '，' + x : x;
+        });
+        return;
+      }
+    }
+    if(!dayRest){
+      var rr = _planRest(f);
+      if(rr && (META_WORDS.test(f) || PURPOSE_WORDS.test(f) || f.length <= 12)) dayRest = rr;
+    }
+    if(META_WORDS.test(f) && /(分钟|秒|min|s\b)/i.test(f)) return;
+    if(PURPOSE_WORDS.test(f)) return;
+    if(/^(目的|目标|说明|备注|注意|提示|频率|强度|建议|时长|安排)/.test(f)) return;
+    if(ex.length && f.length <= 40){
+      ex[ex.length - 1].t = ex[ex.length - 1].t ? ex[ex.length - 1].t + '，' + f : f;
+      return;
+    }
+    if(f.length <= 12 && !/[0-9]/.test(f)){
+      var lone = _planName(f);
+      if(_planNameOK(lone)) ex.push({ n:lone, s:'', r:'', t:'' });
+    }
+  });
+
+  // 纯符号 / 空行混进来的假动作直接丢掉
+  ex = ex.filter(function(e){ return _planNameOK(e.n); });
+
+  return { name: name || '训练日', sub: sub, restNote: dayRest, ex: ex, warm:'', cool:'', dur:'' };
+}
+function parsePlanText(raw){
+  var text = _planNorm(raw);
+  var fail = function(reason){ return { ok:false, reason:reason, days:[], rest:[], stats:{exercises:0} }; };
+  if(!text || text.replace(/\s/g,'').length < 2) return fail('empty');
+
+  var re = new RegExp(DAY_RE.source, 'gi');
+  var marks = [], m;
+  while((m = re.exec(text)) !== null){
+    marks.push({ start: m.index + (m[1] || '').length, end: m.index + m[0].length, dow: _dowOf(m[2]) });
+    if(re.lastIndex === m.index) re.lastIndex++;
+  }
+
+  var blocks = [];
+  if(marks.length){
+    marks.forEach(function(mk, i){
+      var next = marks[i + 1];
+      blocks.push({ dow: mk.dow, body: text.slice(mk.end, next ? next.start : text.length) });
+    });
+  } else {
+    blocks.push({ dow: 1, body: text });
+  }
+
+  var days = [], rest = [];
+  blocks.forEach(function(bl){
+    if(bl.dow === null || bl.dow === undefined) return;
+    var p = _planBlock(bl.body);
+    if(p.empty) return;
+    if(p.isRest){
+      if(rest.indexOf(bl.dow) < 0) rest.push(bl.dow);
+      return;
+    }
+    var old = null;
+    days.forEach(function(d){ if(d.dow === bl.dow) old = d; });
+    if(old){
+      old.ex = old.ex.concat(p.ex);
+      if(!old.sub && p.sub) old.sub = p.sub;
+      if(!old.restNote && p.restNote) old.restNote = p.restNote;
+    } else {
+      days.push({ dow: bl.dow, name: p.name, sub: p.sub, restNote: p.restNote, warm: p.warm, cool: p.cool, dur: p.dur, ex: p.ex });
+    }
+  });
+
+  var total = days.reduce(function(n, d){ return n + d.ex.length; }, 0);
+  var marked = marks.length > 0;
+  if(!days.length) return fail('no-plan');
+  if(!marked && total < 2) return fail('unrelated');
+  if(marked && total === 0 && days.length < 2) return fail('no-plan');
+  rest = rest.filter(function(d){ return !days.some(function(x){ return x.dow === d; }); });
+  days.sort(function(a,b){ return (a.dow === 0 ? 7 : a.dow) - (b.dow === 0 ? 7 : b.dow); });
+  return { ok:true, reason:'', days:days, rest:rest, stats:{ exercises: total } };
+}
+/*<</PLAN_PARSER>>*/
+
+/*<<EX_LIB>>*/
+/* 内置动作库：计划里只写了「练什么部位」、没写具体动作时，按部位补出一份
+   可以直接打勾的动作清单。纯规则 + 动作库，不联网、不加包体。 */
+var EX_LIB = [
+  { id:'chest', re:/胸/, items:[
+    { n:'杠铃卧推',       s:'4 组 × 6-8 次',   c:1, t:'肩胛收紧，下放触碰胸线' },
+    { n:'上斜哑铃卧推',   s:'3 组 × 8-10 次',      t:'靠背 30 度，专攻上胸' },
+    { n:'器械夹胸',       s:'3 组 × 12-15 次',     t:'顶峰停 1 秒，感受挤压' }
+  ]},
+  { id:'back', re:/背阔|背部|背/, items:[
+    { n:'引体向上',       s:'4 组 × 6-10 次',  c:1, t:'先沉肩再拉，别甩腿' },
+    { n:'高位下拉',       s:'3 组 × 10-12 次',     t:'拉到手柄碰锁骨' },
+    { n:'俯身杠铃划船',   s:'3 组 × 8-10 次',      t:'背平，拉到小腹' }
+  ]},
+  { id:'trap', re:/斜方|菱形/, items:[
+    { n:'坐姿绳索划船',   s:'3 组 × 10-12 次',     t:'肩胛后夹，别含胸' },
+    { n:'面拉',           s:'3 组 × 15 次',        t:'拉向眉心，肩外旋' }
+  ]},
+  { id:'rear', re:/后束|后三角/, items:[
+    { n:'俯身哑铃飞鸟',   s:'3 组 × 12-15 次',     t:'小重量，肘微屈' },
+    { n:'反向蝴蝶机',     s:'3 组 × 15 次',        t:'想成用肘往后送' }
+  ]},
+  { id:'shoulder', re:/肩|三角肌/, items:[
+    { n:'坐姿哑铃推举',   s:'4 组 × 8-10 次',  c:1, t:'下放到耳朵高度' },
+    { n:'哑铃侧平举',     s:'3 组 × 12-15 次',     t:'抬到与肩平，别耸肩' }
+  ]},
+  { id:'biceps', re:/肱二头|二头|臂弯/, items:[
+    { n:'杠铃弯举',       s:'3 组 × 8-10 次',      t:'肘固定，别甩腰' },
+    { n:'哑铃锤式弯举',   s:'3 组 × 10-12 次',     t:'练肱肌，前臂更粗' }
+  ]},
+  { id:'triceps', re:/肱三头|三头|臂屈伸/, items:[
+    { n:'绳索下压',       s:'3 组 × 12-15 次',     t:'肘夹紧，到底停 1 秒' },
+    { n:'仰卧杠铃臂屈伸', s:'3 组 × 10-12 次',     t:'肘朝上，别外张' }
+  ]},
+  { id:'quad', re:/股四头|股四|大腿前/, items:[
+    { n:'杠铃深蹲',       s:'4 组 × 6-8 次',   c:1, t:'蹲到大腿平行，膝盖跟脚尖同向' },
+    { n:'腿举',           s:'3 组 × 10-12 次',     t:'别锁死膝盖' },
+    { n:'坐姿腿屈伸',     s:'3 组 × 12-15 次',     t:'顶峰停 1 秒' }
+  ]},
+  { id:'ham', re:/腘绳|腿后侧|股二/, items:[
+    { n:'罗马尼亚硬拉',   s:'4 组 × 8-10 次',  c:1, t:'髋往后坐，背别弯' },
+    { n:'俯卧腿弯举',     s:'3 组 × 12-15 次',     t:'下放慢一点' }
+  ]},
+  { id:'glute', re:/臀/, items:[
+    { n:'杠铃臀推',       s:'4 组 × 8-10 次',  c:1, t:'顶点夹臀停 1 秒' },
+    { n:'保加利亚分腿蹲', s:'3 组 × 10 次',        t:'前脚吃住力，身体略前倾' }
+  ]},
+  { id:'calf', re:/小腿|提踵/, items:[
+    { n:'站姿提踵',       s:'4 组 × 15-20 次',     t:'慢起慢落，到底拉伸' }
+  ]},
+  { id:'core', re:/腹|核心|腰腹/, items:[
+    { n:'悬垂举腿',       s:'3 组 × 12 次',        t:'骨盆后卷，别只摆腿' },
+    { n:'平板支撑',       s:'3 组 × 45 秒',        t:'屁股别翘，肋骨收紧' }
+  ]},
+  { id:'arms', re:/手臂|肩臂|臂/, items:[
+    { n:'杠铃弯举',       s:'3 组 × 10 次',        t:'肘固定，别甩腰' },
+    { n:'绳索下压',       s:'3 组 × 12 次',        t:'肘夹紧，到底停 1 秒' }
+  ]}
+];
+
+/* 从「复合动作 2～3 分钟，孤立动作 60～90 秒」里抽出两条休息；只有一段就都用它 */
+function splitRest(note){
+  var raw = String(note || '').replace(/组间休息|组间|休息/g, '').trim();
+  if(!raw) return { compound:'120 秒', iso:'90 秒' };
+  var seg = raw.split(/[，,；;、\/]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+  var vals = seg.map(function(s){ return s.replace(/复合动作|孤立动作|复合|孤立/g, '').trim(); });
+  var cIdx = -1, iIdx = -1;
+  seg.forEach(function(s, idx){
+    if(/复合/.test(s)) cIdx = idx;
+    else if(/孤立/.test(s)) iIdx = idx;
+  });
+  if(cIdx > -1 || iIdx > -1){
+    var c = cIdx > -1 ? vals[cIdx] : '';
+    var i = iIdx > -1 ? vals[iIdx] : '';
+    if(!c) c = vals.filter(function(v, idx){ return idx !== iIdx; }).join(' ') || i;
+    if(!i) i = vals.filter(function(v, idx){ return idx !== cIdx; }).join(' ') || c;
+    return { compound:c, iso:i };
+  }
+  var all = vals.join(' ').trim();
+  return { compound:all, iso:all };
+}
+
+/* 只补「有部位、没动作」的日子；返回补了多少个动作 */
+function fillPlan(days){
+  var added = 0;
+  (days || []).forEach(function(d){
+    if(!d || (d.ex && d.ex.length)) return;
+    var text = String(d.name || '') + ' ' + String(d.sub || '');
+    var groups = EX_LIB.filter(function(g){ return g.re.test(text); });
+    if(!groups.length) return;
+    var rest = splitRest(d.restNote);
+    var picked = [], depth = 0, guard = 0;
+    while(picked.length < 6 && guard < 40){
+      guard++;
+      var any = false;
+      for(var i=0;i<groups.length;i++){
+        var it = groups[i].items[depth];
+        if(it){
+          any = true;
+          if(picked.length < 6) picked.push({ it:it, c:groups[i].id });
+        }
+      }
+      if(!any) break;
+      depth++;
+    }
+    // 同一个动作不重复出现
+    var seen = {};
+    d.ex = picked.filter(function(p){
+      if(seen[p.it.n]) return false;
+      seen[p.it.n] = 1;
+      return true;
+    }).map(function(p){
+      return { n:p.it.n, s:p.it.s, r:(p.it.c ? rest.compound : rest.iso), t:p.it.t || '' };
+    });
+    added += d.ex.length;
+  });
+  return added;
+}
+/*<</EX_LIB>>*/
+
+/*<<SEM_FIX>>*/
+/* 本地小模型（装包里才启用）：把规则认不准的动作名，对齐到动作库里最接近的那一条。
+   网页版没有原生桥，这里直接跳过，行为跟以前完全一样。 */
+var LIB_NAMES = (function(){
+  var map = {}, list = [];
+  (typeof EX_LIB !== 'undefined' ? EX_LIB : []).forEach(function(g){
+    g.items.forEach(function(it){
+      if(!map[it.n]){ map[it.n] = it; list.push(it.n); }
+    });
+  });
+  return { map:map, list:list };
+})();
+var PART_ONLY = /^(练一练|训练|刺激|强化)?(胸肌|胸|背阔肌|背阔|背部|背|斜方肌|菱形肌|后束|后三角|前束|中束|三角肌|肩部|肩|肱二头|二头|肱三头|三头|股四头|股四|腘绳肌|腘绳|臀大肌|臀部|臀|小腿|腹肌|核心|腰腹|手臂|肩膀|大腿|腿|全身|上肢|下肢)(日|天|训练|训练日|日训练)?$/;
+
+function semBridge(){
+  try{
+    var b = window.TrainApp;
+    if(!b || typeof b.matchActions !== 'function') return null;
+    return b;
+  }catch(e){ return null; }
+}
+function semReady(){
+  var b = semBridge();
+  if(!b) return false;
+  try{ return b.modelReady ? b.modelReady() === '1' : true; }catch(e){ return false; }
+}
+/* 点了导入才唤起本地模型：不点就不加载，不占内存也不掉电。
+   done(ok) 在就绪或超时后被调用一次。 */
+function semEnsureReady(done){
+  var b = semBridge();
+  if(!b){ done(false); return; }
+  if(semReady()){ done(true); return; }
+  if(typeof b.startModel !== 'function'){ done(false); return; }
+  try{ b.startModel(); }catch(e){ done(false); return; }
+  if(semReady()){ done(true); return; }
+  var step = 200, waited = 0, limit = 20000;
+  var timer = setInterval(function(){
+    waited += step;
+    if(semReady()){ clearInterval(timer); done(true); return; }
+    if(waited >= limit){ clearInterval(timer); done(false); }
+  }, step);
+}
+/* 返回被校正的条数 */
+function semanticFix(days){
+  var b = semBridge();
+  if(!b || !semReady()) return 0;
+  try{
+    var list = [], pos = [];
+    (days || []).forEach(function(d, di){
+      (d.ex || []).forEach(function(ex, ei){
+        var nm = String(ex.n || '').replace(/\s/g, '');
+        if(!nm || LIB_NAMES.map[ex.n] || PART_ONLY.test(nm)) return;
+        if(nm.length < 2) return;
+        list.push(nm); pos.push([di, ei]);
+      });
+    });
+    if(!list.length) return 0;
+    var res = JSON.parse(b.matchActions(JSON.stringify(list)) || '[]');
+    var fixed = 0;
+    res.forEach(function(r){
+      var p = pos[r.i];
+      if(!p) return;
+      var ex = days[p[0]].ex[p[1]];
+      var lib = LIB_NAMES.map[r.match];
+      if(!ex || !lib) return;
+      ex.n = r.match;
+      if(!ex.s) ex.s = lib.s;
+      if(!ex.t) ex.t = lib.t;
+      fixed++;
+    });
+    return fixed;
+  }catch(e){ return 0; }
+}
+/*<</SEM_FIX>>*/
+
+/* =========================================================
+   状态与存储
+   ========================================================= */
+const LS = 'trainDay_v3';
+const BRIDGE = window.TrainApp || null;
+const NATIVE = !!(BRIDGE && BRIDGE.syncSchedule);
+const NATIVE_STORE = !!(BRIDGE && BRIDGE.saveData);
+
+let state = {
+  view:'today', days:[1,2,3,5,6], hour:18, minute:30,
+  theme:'auto', skin:'google', accent:'blue', log:{}, sel:null, batch:'idle', justToggled:null,
+  plan:null, planBackup:null
+};
+
+function readStore(){
+  if(NATIVE_STORE){ try{ const s = BRIDGE.loadData(); if(s) return s; }catch(e){} }
+  try{ return localStorage.getItem(LS); }catch(e){ return null; }
+}
+function writeStore(s){
+  if(NATIVE_STORE){ try{ BRIDGE.saveData(s); }catch(e){} }
+  try{ localStorage.setItem(LS, s); }catch(e){}
+}
+try{
+  const raw = readStore();
+  if(raw) state = Object.assign(state, JSON.parse(raw));
+}catch(e){}
+state.sel = null;
+/* 计划：存过就用存的，没存过（老数据）用内置默认计划补齐 */
+if(!state.plan || typeof state.plan !== 'object' || !Object.keys(state.plan).length) state.plan = defaultPlan();
+applyPlan(state.plan);
+if(!state.planBackup || typeof state.planBackup !== 'object' || !Object.keys(state.planBackup).length) state.planBackup = null;
+/* 训练日不再手动开关：计划里有哪几天，就是哪几天练 */
+function syncDaysFromPlan(){
+  const keys = Object.keys(state.plan || {}).map(Number).filter(function(v){ return !!WEEK[v]; });
+  keys.sort(function(a,b){ return (a === 0 ? 7 : a) - (b === 0 ? 7 : b); });
+  state.days = keys.length ? keys : Object.keys(WEEK).map(Number);
+}
+syncDaysFromPlan();
+if(state.skin !== 'apple' && state.skin !== 'google') state.skin = 'google';
+if(!state.log || typeof state.log !== 'object') state.log = {};
+/* 已经存下来的计划：把之前误带进来的 ** 之类符号洗掉，空动作删掉 */
+function cleanStoredPlan(){
+  let changed = false;
+  Object.keys(state.plan || {}).forEach(function(k){
+    const p = state.plan[k];
+    if(!p) return;
+    const nm = _planName(p.name);
+    if(nm && nm !== p.name){ p.name = nm; changed = true; }
+    const sb = _planName(p.sub);
+    if(sb !== (p.sub || '')){ p.sub = sb; changed = true; }
+    const ex = (p.ex || []).filter(function(e){
+      const n = _planName(e && e.n);
+      if(!_planNameOK(n)){ changed = true; return false; }
+      if(n !== e.n){ e.n = n; changed = true; }
+      const t = _planName(e.t || '').replace(/^[（(]\s*/,'').replace(/\s*[）)]$/,'').trim();
+      if(t !== (e.t || '')){ e.t = t; changed = true; }
+      return true;
+    });
+    if(ex.length !== (p.ex || []).length || ex.some(function(e, i){ return e !== (p.ex || [])[i]; })){
+      p.ex = ex; changed = true;
+    }
+  });
+  return changed;
+}
+/* 老计划（只有部位、没有动作）自动补一份动作清单，保证每天都能逐条打勾 */
+function fillStoredPlan(){
+  const keys = Object.keys(state.plan || {});
+  if(!keys.length) return 0;
+  const days = keys.map(function(k){
+    const p = state.plan[k];
+    return { dow:Number(k), name:p.name, sub:p.sub, restNote:p.restNote, ex:(p.ex || []).slice() };
+  });
+  const added = fillPlan(days);
+  if(added){
+    days.forEach(function(d){ state.plan[d.dow].ex = d.ex; });
+    applyPlan(state.plan);
+  }
+  return added;
+}
+const cleanedOnBoot = cleanStoredPlan();
+const filledOnBoot = fillStoredPlan();
+if(cleanedOnBoot || filledOnBoot) applyPlan(state.plan);
+
+function save(){
+  writeStore(JSON.stringify({
+    days:state.days, hour:state.hour, minute:state.minute, theme:state.theme, skin:state.skin, accent:state.accent, log:state.log,
+    plan:state.plan, planBackup:state.planBackup
+  }));
+  syncNative();
+}
+if(cleanedOnBoot || filledOnBoot) save();   // 洗过符号 / 补过动作就落盘
+
+/* ---- 配色（高奢品牌 8 色）---- */
+const ACCENTS = [
+  {id:'blue',   name:'宝石蓝',   hex:'#174A83'},
+  {id:'cyan',   name:'蒂芙尼青', hex:'#008C95'},
+  {id:'green',  name:'GUCCI绿',  hex:'#176B45'},
+  {id:'yellow', name:'帝王金',   hex:'#D9A514'},
+  {id:'orange', name:'爱马仕橙', hex:'#E66B32'},
+  {id:'red',    name:'勃艮第红', hex:'#800F2F'},
+  {id:'purple', name:'帝王紫',   hex:'#542B78'},
+  {id:'pink',   name:'宝石玫红', hex:'#C21865'}
+];
+function hexRGB(h){
+  h = h.replace('#','');
+  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+}
+function mixHex(a, b, t){
+  const A = hexRGB(a), B = hexRGB(b);
+  return '#' + A.map(function(v,i){
+    return Math.round(v + (B[i]-v)*t).toString(16).padStart(2,'0');
+  }).join('');
+}
+function rgbaHex(h, al){
+  const c = hexRGB(h);
+  return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + al + ')';
+}
+function applyAccent(){
+  const a = ACCENTS.filter(x => x.id === state.accent)[0] || ACCENTS[0];
+  const t = resolvedTheme();
+  const r = document.documentElement.style;
+  if(t === 'light'){
+    /* 亮色下这几种高亮色（金/橙）直接当文字太浅，压暗后仍然保留原色相 */
+    const lc = hexRGB(a.hex);
+    const bright = (0.2126*lc[0] + 0.7152*lc[1] + 0.0722*lc[2]) > 120;
+    const ink = bright ? mixHex(a.hex,'#000000',.28) : a.hex;
+    r.setProperty('--primary', a.hex);
+    r.setProperty('--on-primary', '#ffffff');
+    r.setProperty('--primary-container', mixHex(a.hex,'#ffffff',.86));
+    r.setProperty('--on-primary-container', mixHex(a.hex,'#000000',.54));
+    r.setProperty('--scrim', rgbaHex(a.hex,.06));
+    r.setProperty('--accent', ink);
+    r.setProperty('--accent-2', mixHex(a.hex,'#ffffff',.34));
+    r.setProperty('--accent-tint', rgbaHex(a.hex,.16));
+    r.setProperty('--on-accent', '#ffffff');
+    r.setProperty('--navind', rgbaHex(a.hex,.30));
+    r.setProperty('--navind-2', rgbaHex(a.hex,.14));
+    r.setProperty('--navind-glow', rgbaHex(a.hex,.22));
+  }else{
+    const p = mixHex(a.hex,'#ffffff',.52);
+    r.setProperty('--primary', p);
+    r.setProperty('--on-primary', mixHex(a.hex,'#000000',.62));
+    r.setProperty('--primary-container', mixHex(a.hex,'#000000',.66));
+    r.setProperty('--on-primary-container', mixHex(a.hex,'#ffffff',.82));
+    r.setProperty('--scrim', rgbaHex(p,.10));
+    r.setProperty('--accent', p);
+    r.setProperty('--accent-2', mixHex(a.hex,'#ffffff',.66));
+    r.setProperty('--accent-tint', rgbaHex(p,.22));
+    r.setProperty('--on-accent', mixHex(a.hex,'#000000',.55));
+    r.setProperty('--navind', rgbaHex(p,.34));
+    r.setProperty('--navind-2', rgbaHex(p,.15));
+    r.setProperty('--navind-glow', rgbaHex(p,.28));
+  }
+  /* 玻璃卡、主视觉、今日行、顶栏、导航都要跟着配色走：这里按当前主色算出一组透明度档位 */
+  {
+    const soft = t === 'light' ? a.hex : mixHex(a.hex,'#ffffff',.28);
+    const deep = t === 'light' ? mixHex(a.hex,'#ffffff',.34) : mixHex(a.hex,'#000000',.22);
+    [8,12,14,16,20,24,26,30,42,45].forEach(function(v){
+      r.setProperty('--acc-' + v, rgbaHex(soft, v / 100));
+    });
+    r.setProperty('--acc-deep', rgbaHex(deep,.20));
+    r.setProperty('--acc-glow', rgbaHex(mixHex(soft,'#ffffff',.22),.55));
+    r.setProperty('--hero-deep', t === 'light' ? mixHex(a.hex,'#ffffff',.56) : mixHex(a.hex,'#000000',.46));
+  }
+}
+function setAccent(id){
+  state.accent = id;
+  save(); applyTheme(); render();
+}
+
+/* =========================================================
+   主题
+   ========================================================= */
+function applySkin(){
+  const s = (state.skin === 'apple') ? 'apple' : 'google';
+  document.documentElement.setAttribute('data-skin', s);
+  const meta = document.querySelector('meta[name=theme-color]');
+  if(meta){
+    const t = resolvedTheme();
+    if(s === 'apple') meta.setAttribute('content', t === 'dark' ? '#080a10' : '#dfe9fb');
+    else meta.setAttribute('content', t === 'dark' ? '#111316' : '#f8fafd');
+  }
+  applyAccent();
+}
+function setSkin(v){
+  state.skin = v;
+  save(); applyTheme(); render();
+}
+function resolvedTheme(){
+  if(state.theme === 'light') return 'light';
+  if(state.theme === 'dark') return 'dark';
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+function applyTheme(){
+  const t = resolvedTheme();
+  document.documentElement.setAttribute('data-theme', t);
+  applySkin();
+  const ic = document.getElementById('themeIcon');
+  if(ic){
+    ic.innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>'
+      : '<path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/>';
+  }
+}
+function toggleTheme(){
+  state.theme = (resolvedTheme() === 'dark') ? 'light' : 'dark';
+  save(); applyTheme(); render();
+}
+function setTheme(v){
+  state.theme = v; save(); applyTheme(); render();
+}
+if(window.matchMedia){
+  const mq = window.matchMedia('(prefers-color-scheme: light)');
+  const onChange = () => { if(state.theme === 'auto'){ applyTheme(); } };
+  if(mq.addEventListener) mq.addEventListener('change', onChange);
+  else if(mq.addListener) mq.addListener(onChange);
+}
+
+/* =========================================================
+   工具
+   ========================================================= */
+const pad = n => String(n).padStart(2,'0');
+const escHtml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const dkey = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseKey = k => { const p = k.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); };
+const today = () => { const d = new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); };
+const isTrain = dow => state.days.indexOf(dow) > -1 && !!WEEK[dow];
+const planFor = dow => isTrain(dow) ? WEEK[dow] : null;
+const logOf = k => state.log[k] || [];
+function isDone(k, dow){
+  const p = planFor(dow);
+  return p ? (p.ex.length > 0 && logOf(k).length >= p.ex.length) : false;
+}
+function weekDone(){
+  const b = today();
+  let n = 0;
+  for(let i=0;i<7;i++){
+    const d = new Date(b.getTime() + (i - ((b.getDay()+6)%7)) * 86400000);
+    if(d.getTime() > b.getTime()) continue;
+    const dow = d.getDay();
+    if(isTrain(dow) && isDone(dkey(d), dow)) n++;
+  }
+  return n;
+}
+
+/* =========================================================
+   系统通知（APK 内）
+   ========================================================= */
+function syncNative(){
+  if(!NATIVE) return;
+  const list = [];
+  [1,2,3,4,5,6,0].forEach(dow => {
+    const p = planFor(dow);
+    if(!p) return;
+    const body = p.ex.map((e,i) => (i+1) + '. ' + e.n + '  ' + e.s + (e.r ? '  休' + e.r : '')).join('\n');
+    list.push({
+      dow: dow, hour: state.hour, minute: state.minute,
+      title: '训练日 · ' + p.name,
+      body: body + (p.warm ? '\n\n热身：' + p.warm : '')
+    });
+  });
+  try{ BRIDGE.syncSchedule(JSON.stringify(list)); }catch(e){}
+}
+
+/* =========================================================
+   今天
+   ========================================================= */
+/* 列表位移动画：记录旧位置 → 重排后做 FLIP 过渡 */
+function captureListRects(){
+  const map = {};
+  const rows = document.querySelectorAll('#exList .ex');
+  for(let i=0;i<rows.length;i++){
+    map[rows[i].getAttribute('data-i')] = rows[i].getBoundingClientRect().top;
+  }
+  return map;
+}
+/* 弹簧曲线：优先用 CSS linear() 采样弹簧，不支持则回退到 iOS 的贝塞尔 */
+const EASE = (function(){
+  const spring = 'linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.05 21.5%, 1.061 23.4%, 1.051 25.6%, 1.019 30.1%, 0.998 34.3%, 0.994 38.7%, 0.996 44.9%, 1.002 53.7%, 1.003 61.1%, 1.001 75.2%, 1 100%)';
+  try{
+    if(window.CSS && CSS.supports && CSS.supports('transition-timing-function', spring)) return spring;
+  }catch(e){}
+  return 'cubic-bezier(.32,.72,0,1)';
+})();
+
+// 动画速度系数：2 = 半速（想要更快就调回 1，更慢加大）
+const SPEED = 2;
+
+function animateList(prev){
+  if(!prev) return;
+  const rows = document.querySelectorAll('#exList .ex');
+  for(let i=0;i<rows.length;i++){
+    const el = rows[i];
+    const key = el.getAttribute('data-i');
+    const oldTop = prev[key];
+    if(oldTop === undefined) continue;
+    const dy = oldTop - el.getBoundingClientRect().top;
+    if(Math.abs(dy) < 0.5) continue;
+    // 移动距离越长，时间略长：短距离跟手，长距离不飘
+    const dur = Math.round(Math.min(640 * SPEED, Math.max(300 * SPEED, (250 + Math.abs(dy) * 0.75) * SPEED)));
+    el.style.transition = 'none';
+    el.style.transform = 'translate3d(0,' + dy + 'px,0)';
+    el.style.willChange = 'transform';
+    void el.offsetHeight;            // 强制回流，确保起点生效
+    requestAnimationFrame(function(){
+      el.style.transition = 'transform ' + dur + 'ms ' + EASE;
+      el.style.transform = 'translate3d(0,0,0)';
+      const done = function(ev){
+        if(ev.propertyName !== 'transform') return;
+        el.style.transition = '';
+        el.style.willChange = '';
+        el.removeEventListener('transitionend', done);
+      };
+      el.addEventListener('transitionend', done);
+    });
+  }
+}
+
+function viewToday(){
+  const base = today();
+  const d = state.sel ? parseKey(state.sel) : base;
+  const isToday = dkey(d) === dkey(base);
+  const dow = d.getDay();
+  const plan = planFor(dow);
+  const k = dkey(d);
+  const done = logOf(k);
+  const canCheck = d.getTime() <= base.getTime();
+  const future = d.getTime() > base.getTime();
+
+  let hero;
+  if(!plan){
+    let next = null;
+    for(let i=1;i<8;i++){
+      const t = new Date(base.getTime() + i*86400000);
+      if(isTrain(t.getDay())){ next = t; break; }
+    }
+    hero = `
+      <div class="hero rest">
+        <span class="pill">恢复日</span>
+        <h2>今天不练</h2>
+        <div class="sub">好好休息，恢复也是训练的一部分</div>
+        <div class="stats">
+          <div>下一次<b>${next ? Math.round((next-base)/86400000) + ' 天后' : '—'}</b></div>
+          <div>内容<b>${next ? planFor(next.getDay()).name : '—'}</b></div>
+          <div>本周<b><span data-num="${weekDone()}" data-k="wkRest">${weekDone()}</span>/${state.days.length}</b></div>
+        </div>
+      </div>`;
+  }else{
+    const pct = plan.ex.length ? Math.round(done.length / plan.ex.length * 100) : 0;
+    hero = `
+      <div class="hero">
+        <div class="ring" data-p="${pct}" style="--p:${ringShown}"><span data-num="${pct}" data-k="ringPct" data-suffix="%">${pct}%</span></div>
+        <span class="pill">训练日 · ${DOW[dow]}</span>
+        <h2>${plan.name}</h2>
+        <div class="sub">${plan.sub}</div>
+        <div class="stats">
+          <div>动作<b data-num="${plan.ex.length}" data-k="exTotal">${plan.ex.length}</b></div>
+          <div>已完成<b data-num="${done.length}" data-k="exDone">${done.length}</b></div>
+        </div>
+      </div>`;
+  }
+
+  let list = '';
+  if(plan){
+    // 未完成的排在前面，完成的自动落到最下面；两组内部仍按原顺序
+    const ordered = plan.ex
+      .map((e,i) => ({e:e, i:i}))
+      .sort((a,b) => (done.indexOf(a.i) > -1 ? 1 : 0) - (done.indexOf(b.i) > -1 ? 1 : 0));
+
+    list = ordered.map(o => {
+      const e = o.e, i = o.i;
+      const on = done.indexOf(i) > -1;
+      return `<div class="ex ${on?'done':''}" data-i="${i}">
+        <div class="idx">${pad(i+1)}</div>
+        <div class="info">
+          <div class="nm">${e.n}</div>
+          <div class="meta">${e.s}${e.r ? ' · 休 ' + e.r : ''}</div>
+          <div class="tip">${e.t}</div>
+        </div>
+        <div class="check ${on?'on':''} ${state.justToggled===i?'pop':''}" onclick="${canCheck ? 'toggleEx(' + i + ')' : 'noop()'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5.2L20 6.5"/></svg>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  setBar(isToday ? '今天 · ' + DOW[dow] : DOW[dow] + ' 的计划', d);
+
+  const batchLabel = state.batch === 'select' ? '全选'
+                   : state.batch === 'unselect' ? '取消全选'
+                   : '批量设置';
+
+  return `
+    ${hero}
+    ${!isToday ? `<button class="btn tonal full" onclick="state.sel=null;render()">回到今天</button>` : ''}
+    ${plan ? `
+      ${plan.warm ? `<div class="sect">热身</div>
+      <div class="card"><div class="warmcool"><b>热身</b><div>${plan.warm}</div></div></div>` : ''}
+
+      <div class="sect-row">
+        <div class="sect">训练动作</div>
+        ${plan.ex.length ? `<button id="batchBtn" class="textbtn ${state.batch !== 'idle' ? 'active' : ''} ${state.batchPop ? 'pop' : ''}" onclick="batchTap()">${batchLabel}</button>` : ''}
+      </div>
+      <div class="card" id="exList">${plan.ex.length ? list : '<div class="empty">这段计划只写了练什么部位，还没有具体动作。<br>去「设置」粘一份带动作的计划，或点「按部位补动作」自动补齐。</div>'}</div>
+      ${plan.restNote ? `<div class="note" style="text-align:center">组间休息：${plan.restNote}</div>` : ''}
+      <div class="note" style="text-align:center">重量选择：最后 2 次有点吃力，但动作不变形</div>
+
+      ${plan.cool ? `<div class="sect">冷身</div>
+      <div class="card"><div class="warmcool"><b>冷身</b><div>${plan.cool}</div></div></div>` : ''}` : `
+      <div class="sect">恢复日建议</div>
+      <div class="card">
+        <div class="ex" style="padding-top:2px">
+          <div class="idx">01</div>
+          <div class="info"><div class="nm">20–30 分钟快走</div><div class="meta">低强度有氧</div><div class="tip">促进血液循环，比躺着恢复得快</div></div>
+        </div>
+        <div class="ex">
+          <div class="idx">02</div>
+          <div class="info"><div class="nm">拉伸酸的地方</div><div class="meta">每个部位 40 秒</div><div class="tip">静态保持，不要弹振</div></div>
+        </div>
+        <div class="ex">
+          <div class="idx">03</div>
+          <div class="info"><div class="nm">睡够 7 小时</div><div class="meta">肌肉在睡觉的时候长</div><div class="tip">蛋白质吃到位，晚饭别太晚</div></div>
+        </div>
+      </div>`}
+    ${future ? `<div class="note" style="text-align:center">这是未来那一周的计划，到那天才能打卡</div>` : ''}
+  `;
+}
+
+function noop(){}
+
+/* =========================================================
+   本周
+   ========================================================= */
+function viewWeek(){
+  const b = today();
+  const monday = new Date(b.getTime() - ((b.getDay()+6)%7) * 86400000);
+  let rows = '';
+  for(let i=0;i<7;i++){
+    const d = new Date(monday.getTime() + i*86400000);
+    const dow = d.getDay();
+    const p = planFor(dow);
+    const k = dkey(d);
+    const isT = dkey(d) === dkey(b);
+    const done = p ? logOf(k).length : 0;
+    const ok = p && isDone(k, dow);
+    const past = d.getTime() < b.getTime();
+    const st = ok ? 'ok' : (isT && p ? 'now' : '');
+    rows += `<div class="day ${isT?'today':''} ${p?'':'rest'}" onclick="pick('${k}')">
+      <div class="dw"><i>${DOW[dow].slice(1)}</i><em>${pad(d.getMonth()+1)}/${pad(d.getDate())}</em></div>
+      <div class="ct">
+        <b>${p ? p.name : '休息'}</b>
+        <span>${p ? (p.ex.length === 0 ? (p.sub || '训练日') : (ok ? '已完成 ' + p.ex.length + '/' + p.ex.length : (past ? '未完成 · ' + done + '/' + p.ex.length : '待练 · ' + p.ex.length + ' 个动作'))) : '恢复日'}</span>
+      </div>
+      <div class="dot ${st}"></div>
+    </div>`;
+  }
+  setBar('本周安排', null, '<span data-num="' + state.days.length + '" data-k="nTrain">' + state.days.length + '</span> 练 <span data-num="' + (7-state.days.length) + '" data-k="nRest">' + (7-state.days.length) + '</span> 休');
+  return `
+    <div class="week">${rows}</div>
+    <div class="note">点任意一天看那天的动作；训练日跟着计划走，想改就去「设置」重新粘一份计划。</div>
+  `;
+}
+
+/* =========================================================
+   记录
+   ========================================================= */
+function viewLog(){
+  const keys = Object.keys(state.log).filter(k => logOf(k).length > 0).sort((a,b) => a < b ? 1 : -1);
+  const b = today();
+  let total = 0, month = 0;
+  keys.forEach(k => {
+    const d = parseKey(k);
+    if(!planFor(d.getDay())) return;
+    if(isDone(k, d.getDay())) total++;
+    if(d.getMonth() === b.getMonth() && d.getFullYear() === b.getFullYear()) month++;
+  });
+
+  let streak = 0;
+  let cur = new Date(b.getTime());
+  if(isTrain(cur.getDay()) && !isDone(dkey(cur), cur.getDay())) cur.setDate(cur.getDate()-1);
+  for(let i=0;i<400;i++){
+    const dow = cur.getDay();
+    if(isTrain(dow)){
+      if(isDone(dkey(cur), dow)) streak++; else break;
+    }
+    cur.setDate(cur.getDate()-1);
+  }
+
+  let rows = '';
+  if(keys.length === 0){
+    rows = `<div class="empty">还没有记录<br>去「今天」勾掉第一个动作试试</div>`;
+  }else{
+    keys.slice(0,40).forEach(k => {
+      const d = parseKey(k);
+      const p = planFor(d.getDay());
+      const n = logOf(k).length;
+      const denom = (p && p.ex.length) ? p.ex.length : n;
+      const ok = p && denom > 0 && n >= denom;
+      rows += `<div class="logrow">
+        <div>${pad(d.getMonth()+1)}月${pad(d.getDate())}日 <span style="color:var(--on-surface-var2);font-size:12px">${DOW[d.getDay()]}</span></div>
+        <em style="color:${ok?'var(--primary)':'var(--on-surface-var)'}">${p ? p.name : '—'} ${n}/${denom}${ok?' ✓':''}</em>
+      </div>`;
+    });
+  }
+
+  setBar('累计 <span data-num="' + total + '" data-k="total">' + total + '</span> 次', null, '');
+  return `
+    <div class="grid2">
+      <div class="mini"><em>本月</em><b><span data-num="${month}" data-k="month">${month}</span><i>次</i></b></div>
+      <div class="mini"><em>连续</em><b><span data-num="${streak}" data-k="streak">${streak}</span><i>次</i></b></div>
+    </div>
+    <div class="sect">最近</div>
+    <div class="card">${rows}</div>
+  `;
+}
+
+/* =========================================================
+   设置
+   ========================================================= */
+function viewSet(){
+  const themeSeg = `
+    <div class="seg">
+      <button class="btn ${state.theme==='auto'?'on':''}" onclick="setTheme('auto')">跟随系统</button>
+      <button class="btn ${state.theme==='light'?'on':''}" onclick="setTheme('light')">浅色</button>
+      <button class="btn ${state.theme==='dark'?'on':''}" onclick="setTheme('dark')">深色</button>
+    </div>`;
+
+  const skinSeg = `
+    <div class="seg">
+      <button class="btn ${(state.skin||'google')==='google'?'on':''}" onclick="setSkin('google')">Google</button>
+      <button class="btn ${(state.skin||'google')==='apple'?'on':''}" onclick="setSkin('apple')">APPLE</button>
+    </div>`;
+
+  const nativeCard = NATIVE ? `
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:4px">
+        <div>
+          <div class="lb">训练日通知</div>
+          <div class="hint">到点由系统通知弹出，标题和动作清单都会带上；改训练日或时间会自动重新排期。</div>
+        </div>
+      </div>
+      <button class="btn pri full" onclick="NativePermission()">检查 / 开启通知权限</button>
+      <div class="note">如果被系统拦截：设置 → 应用 → 训练日 → 通知 允许，并把电池优化设为「不限制」。</div>
+    </div>` : `
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lb">提醒时间</div>
+          <div class="hint">生成到日历里的时间，到点由手机自己弹。</div>
+        </div>
+        <input type="time" value="${pad(state.hour)}:${pad(state.minute)}" onchange="setTime(this.value)">
+      </div>
+      <button class="btn pri full" onclick="downloadICS()">生成训练日提醒（加到日历）</button>
+      <div class="note"><b>网页版：</b>网页在后台没法准时弹通知，所以用系统日历兜底。装安卓包就是真正的 App 通知。</div>
+    </div>`;
+
+  setBar('设置', null, '<span data-num="' + state.days.length + '" data-k="nTrain">' + state.days.length + '</span> 练 <span data-num="' + (7-state.days.length) + '" data-k="nRest">' + (7-state.days.length) + '</span> 休');
+  return `
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:0">
+        <div>
+          <div class="lb">导入计划</div>
+          <div class="hint">把训练计划整段粘进来，自动拆成「周几练什么、每个动作几组几次」，直接替换现在的计划。只写了部位没写动作的，会按部位自动补一份动作清单。</div>
+        </div>
+      </div>
+      <textarea id="planPaste" class="paste" placeholder="例如：&#10;Day 1 推日&#10;卧推 4组×8次 组间休息 120秒&#10;上斜哑铃卧推 3×10&#10;Day 2 休息">${escHtml(state.planDraft)}</textarea>
+      <button class="btn pri full" onclick="importPlanText()">识别并写入</button>
+      <button class="btn tonal full" style="margin-top:8px" onclick="fillMissing()">按部位补动作</button>
+      ${state.planBackup ? '<button class="textbtn" style="margin-top:8px" onclick="undoImport()">撤销上次导入</button>' : ''}
+      <div id="planMsg" class="note ${state.planMsg ? state.planMsg.t : ''}">${state.planMsg ? state.planMsg.text : ''}</div>
+      <div class="note">${semReady() ? '本地模型现在已加载，认不准的动作名会自动对齐到动作库；导入完 10 秒没用会自动卸载。' : (semBridge() ? '本地模型平时不加载：只在点「识别并写入」时临时启动，导入完 10 秒没再用就自动卸载，不占内存也不耗电。' : '网页版只有规则识别；装 App 后会用本地模型二次校正。')}</div>
+      <div class="note">粘贴后会直接覆盖当前计划，写错了点「撤销上次导入」就回到导入前。</div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:0">
+        <div>
+          <div class="lb">主题</div>
+          <div class="hint">Google 是 Material 风格，APPLE 是液态玻璃风格。</div>
+        </div>
+      </div>
+      ${skinSeg}
+    </div>
+
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:0">
+        <div>
+          <div class="lb">外观</div>
+          <div class="hint">跟随系统会随手机的深色模式自动切换。</div>
+        </div>
+      </div>
+      ${themeSeg}
+    </div>
+
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:0">
+        <div>
+          <div class="lb">配色</div>
+          <div class="hint">高奢品牌 8 色，选一个整套界面跟着换。</div>
+        </div>
+      </div>
+      <div class="swatches">
+        ${ACCENTS.map(a => `<button class="sw ${(state.accent || 'blue') === a.id ? 'on' : ''}" style="--sw:${a.hex}" onclick="setAccent('${a.id}')" aria-label="${a.name}"></button>`).join('')}
+      </div>
+    </div>
+
+    ${NATIVE ? `
+    <div class="card">
+      <div class="row">
+        <div><div class="lb">提醒时间</div><div class="hint">每天几点弹通知</div></div>
+        <input type="time" value="${pad(state.hour)}:${pad(state.minute)}" onchange="setTime(this.value)">
+      </div>
+    </div>` : ''}
+
+    ${nativeCard}
+
+    <div class="card">
+      <div class="row">
+        <div><div class="lb">清空打卡记录</div><div class="hint">计划和设置保留，只删记录。</div></div>
+        <button class="btn" onclick="resetLog()">清空</button>
+      </div>
+    </div>
+    <div class="note" style="text-align:center;margin-top:22px">数据只存在这台设备上，不上传、不需要联网。</div>
+  `;
+}
+
+/* =========================================================
+   顶栏文字
+   ========================================================= */
+function setBar(title, dateObj, sub){
+  const t = document.getElementById('barTitle');
+  const dt2 = document.getElementById('barDate');
+  if(t){
+    if(String(title).indexOf('<') > -1) t.innerHTML = title;
+    else t.textContent = title;
+  }
+  if(dt2){
+    if(dateObj) dt2.textContent = dateObj.getFullYear() + ' · ' + pad(dateObj.getMonth()+1) + '月' + pad(dateObj.getDate()) + '日';
+    else if(String(sub || '').indexOf('<') > -1) dt2.innerHTML = sub;
+    else dt2.textContent = sub || '训练日';
+  }
+}
+
+/* =========================================================
+   交互
+   ========================================================= */
+function go(v){ state.view = v; state.sel = null; state.batch = 'idle'; render(); }
+function pick(k){ state.sel = k; state.view = 'today'; state.batch = 'idle'; render(); }
+
+/* 批量：一个按钮循环 批量设置 → 全选 → 取消全选 */
+function batchTap(){
+  if(state.batch === 'idle'){
+    state.batch = 'select';      // 变成「全选」
+    state.batchPop = true;
+    skipAnim = true;
+    render();
+    state.batchPop = false;
+    return;
+  }
+  if(state.batch === 'select'){
+    state.batch = 'unselect';    // 点「全选」→ 全选中，按钮变「取消全选」
+    state.batchPop = true;
+    markAll(true);
+    state.batchPop = false;
+    return;
+  }
+  state.batch = 'select';        // 点「取消全选」→ 全清，按钮变回「全选」
+  state.batchPop = true;
+  markAll(false);
+  state.batchPop = false;
+}
+function markAll(on){
+  const base = today();
+  const d = state.sel ? parseKey(state.sel) : base;
+  if(d.getTime() > base.getTime()) return;
+  const p = planFor(d.getDay());
+  if(!p) return;
+  const k = dkey(d);
+  if(on){
+    state.log[k] = p.ex.map((e,i) => i);
+  }else{
+    delete state.log[k];
+  }
+  save(); render();
+}
+/* 点空白处 = 退出批量，数据已经在点的时候存好了 */
+document.addEventListener('click', function(e){
+  if(state.batch === 'idle') return;
+  let node = e.target;
+  while(node && node !== document){
+    if(node.id === 'batchBtn' || node.id === 'exList') return;
+    node = node.parentNode;
+  }
+  state.batch = 'idle';
+  skipAnim = true;
+  render();
+}, false);
+
+function toggleEx(i){
+  const base = today();
+  const d = state.sel ? parseKey(state.sel) : base;
+  if(d.getTime() > base.getTime()) return;
+  const k = dkey(d);
+  const arr = logOf(k).slice();
+  const at = arr.indexOf(i);
+  if(at > -1) arr.splice(at,1); else arr.push(i);
+  if(arr.length) state.log[k] = arr; else delete state.log[k];
+  state.justToggled = i;
+  save(); render();
+  state.justToggled = null;
+}
+/* ---------- 粘贴导入计划 ---------- */
+function importPlanText(){
+  const ta = document.getElementById('planPaste');
+  const txt = ta ? ta.value : '';
+  state.planDraft = txt;
+  const r = parsePlanText(txt);
+  if(!r.ok){
+    state.planMsg = { t:'warn', text: r.reason === 'empty' ? '还没粘贴内容。' : '没识别到训练计划，原计划没有改动。' };
+    render();
+    return;
+  }
+  // 只有点了这个按钮才唤起本地小模型；没就绪就等它加载完再继续写，加载失败也照样按规则写
+  if(semBridge() && !semReady()){
+    state.planMsg = { t:'warn', text:'正在临时启动本地模型（一两秒），加载完会自动写入…' };
+    render();
+    semEnsureReady(function(){ importApply(r); });
+    return;
+  }
+  importApply(r);
+}
+function importApply(r){
+  state.planBackup = JSON.parse(JSON.stringify(state.plan));
+  // 计划里只写了部位、没写动作的日子：按部位补出可以直接打勾的动作
+  const added = fillPlan(r.days);
+  // 规则没认准的动作名：交给包里的本地小模型对齐到动作库
+  const fixed = semanticFix(r.days);
+  const plan = {};
+  r.days.forEach(function(d){
+    plan[d.dow] = {
+      name: d.name, sub: d.sub || '', dur: d.dur || '', warm: d.warm || '', cool: d.cool || '',
+      restNote: d.restNote || '',
+      ex: d.ex.map(function(e){ return { n:e.n, s:e.s || '', r:e.r || '', t:e.t || '' }; })
+    };
+  });
+  state.plan = plan;
+  applyPlan(state.plan);
+  syncDaysFromPlan();
+  state.sel = null; state.batch = 'idle';
+  state.planDraft = '';
+  const head = '已写入 ' + state.days.length + ' 练 / ' + (7 - state.days.length) + ' 休';
+  const extra = [];
+  if(added > 0) extra.push('计划里没写具体动作，已按部位补了 ' + added + ' 个动作');
+  if(fixed > 0) extra.push('本地模型对齐了 ' + fixed + ' 个动作名');
+  state.planMsg = extra.length
+    ? { t:'ok', text: head + '。' + extra.join('，') + '，可以直接打勾。' }
+    : { t:'ok', text: head + '，共 ' + r.stats.exercises + ' 个动作。' };
+  save();
+  render();
+}
+/* 手动触发：给还没动作的日子按部位补一份清单 */
+function fillMissing(){
+  const added = fillStoredPlan();
+  state.planMsg = added
+    ? { t:'ok', text:'已按部位补了 ' + added + ' 个动作，切到「今天」就能逐条打勾。' }
+    : { t:'warn', text:'每天都有动作了，没有需要补的日子。' };
+  save(); render();
+}
+function undoImport(){
+  if(!state.planBackup) return;
+  state.plan = state.planBackup;
+  state.planBackup = null;
+  applyPlan(state.plan);
+  syncDaysFromPlan();
+  state.planMsg = { t:'ok', text: '已撤销，回到导入前的计划。' };
+  save(); render();
+}
+function setTime(v){
+  const p = v.split(':');
+  state.hour = Number(p[0]); state.minute = Number(p[1]);
+  save(); render();
+}
+function resetLog(){
+  if(!confirm('清空所有打卡记录？这个操作不能撤销。')) return;
+  state.log = {}; save(); render();
+}
+function NativePermission(){
+  try{ BRIDGE.requestPermission(); }catch(e){ alert('请到系统设置里允许通知'); }
+}
+
+/* =========================================================
+   网页版：生成日历提醒
+   ========================================================= */
+function nextOccurrence(dow, h, m){
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  const diff = (dow - d.getDay() + 7) % 7;
+  d.setDate(d.getDate() + diff);
+  if(diff === 0 && d.getTime() <= now.getTime()) d.setDate(d.getDate() + 7);
+  return d;
+}
+function z(n){ return String(n).padStart(2,'0'); }
+function icsDT(d){ return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'T'+z(d.getHours())+z(d.getMinutes())+'00'; }
+function esc(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
+
+function downloadICS(){
+  if(state.days.length === 0){ alert('先选几天训练日'); return; }
+  const BYDAY = ['SU','MO','TU','WE','TH','FR','SA'];
+  const nowStamp = icsDT(new Date()) + 'Z';
+  let out = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//TrainDay//CN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:训练提醒\r\nX-WR-TIMEZONE:Asia/Shanghai\r\n';
+  out += 'BEGIN:VTIMEZONE\r\nTZID:Asia/Shanghai\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0800\r\nTZOFFSETTO:+0800\r\nTZNAME:CST\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n';
+
+  state.days.slice().sort().forEach(dow => {
+    const p = planFor(dow);
+    if(!p) return;
+    const start = nextOccurrence(dow, state.hour, state.minute);
+    const end = new Date(start.getTime() + 60*60000);
+    const body = p.ex.map((e,n) => (n+1) + '. ' + e.n + '  ' + e.s).join('\n');
+    out += 'BEGIN:VEVENT\r\n';
+    out += 'UID:trainday-' + dow + '-' + start.getFullYear() + '@local\r\n';
+    out += 'DTSTAMP:' + nowStamp + '\r\n';
+    out += 'DTSTART;TZID=Asia/Shanghai:' + icsDT(start) + '\r\n';
+    out += 'DTEND;TZID=Asia/Shanghai:' + icsDT(end) + '\r\n';
+    out += 'RRULE:FREQ=WEEKLY;BYDAY=' + BYDAY[dow] + '\r\n';
+    out += 'SUMMARY:' + esc('训练日 · ' + p.name) + '\r\n';
+    out += 'DESCRIPTION:' + esc(body) + '\r\n';
+    out += 'BEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + esc('该练了：' + p.name) + '\r\nEND:VALARM\r\n';
+    out += 'END:VEVENT\r\n';
+  });
+  out += 'END:VCALENDAR\r\n';
+
+  const blob = new Blob([out], {type:'text/calendar;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '训练提醒.ics';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 3000);
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+/* 底部导航滑动选中胶囊（只有带 #navInd 的皮肤才有） */
+let navFirst = true, navRAF = 0, navState = null, navSettleTimer = 0;
+function navIsApple(){ return document.documentElement.getAttribute('data-skin') === 'apple'; }
+function navEase(t, overshoot){
+  if(overshoot){
+    const c = 1.12;
+    return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2);
+  }
+  return 1 - Math.pow(1-t,3);
+}
+function positionNavIndicator(){
+  const nav = document.querySelector('nav');
+  const ind = document.getElementById('navInd');
+  if(!nav || !ind) return;
+  const pill = nav.querySelector('button.on .pill');
+  if(!pill){ ind.style.opacity = '0'; return; }
+  const nr = nav.getBoundingClientRect();
+  const pr = pill.getBoundingClientRect();
+  if(pr.width < 1) return;
+  const toX = pr.left - nr.left, toW = pr.width, toH = pr.height, toTop = pr.top - nr.top;
+  const apple = navIsApple();
+
+  if(navFirst || !navState){
+    navFirst = false;
+    ind.style.transition = 'none';
+    ind.style.height = toH + 'px';
+    ind.style.width = toW + 'px';
+    ind.style.top = toTop + 'px';
+    ind.style.transform = 'translateX(' + toX + 'px)';
+    ind.style.opacity = '1';
+    navState = {x:toX, w:toW};
+    requestAnimationFrame(function(){ ind.style.transition = ''; });
+    return;
+  }
+
+  const fromX = navState.x;
+  const dist = Math.abs(toX - fromX);
+  if(dist < 0.5 && Math.abs(toW - navState.w) < 0.5) return;
+
+  ind.style.width = toW + 'px';
+  ind.style.height = toH + 'px';
+  ind.style.top = toTop + 'px';
+  ind.style.opacity = '1';
+
+  const dur = apple ? 460 : 330;
+  const maxStretch = apple ? Math.min(0.28, 0.10 + dist / 620) : 0;
+  const t0 = performance.now();
+  cancelAnimationFrame(navRAF);
+
+  function settle(){
+    ind.style.transform = apple ? 'translateX(' + toX + 'px) scale(1,1)' : 'translateX(' + toX + 'px)';
+    navState = {x:toX, w:toW};
+  }
+  // rAF 万一被节流（后台/低功耗），兜底落到终点
+  clearTimeout(navSettleTimer);
+  navSettleTimer = setTimeout(settle, dur + 90);
+
+  function frame(now){
+    let t = (now - t0) / dur;
+    if(t > 1) t = 1;
+    const e = navEase(t, apple);
+    const x = fromX + (toX - fromX) * e;
+    navState.x = x;
+    if(apple){
+      const bell = Math.sin(Math.PI * Math.min(1, t * 1.08));
+      const sx = 1 + maxStretch * bell;
+      const sy = 1 - (sx - 1) * 0.42;
+      ind.style.transform = 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')';
+    } else {
+      ind.style.transform = 'translateX(' + x + 'px)';
+    }
+    if(t < 1){
+      navRAF = requestAnimationFrame(frame);
+    } else {
+      clearTimeout(navSettleTimer);
+      settle();
+    }
+  }
+  navRAF = requestAnimationFrame(frame);
+}
+window.addEventListener('resize', function(){
+  const ind = document.getElementById('navInd');
+  if(ind) ind.style.transition = 'none';
+  navFirst = true; navState = null;
+  positionNavIndicator();
+  if(ind) requestAnimationFrame(function(){ ind.style.transition = ''; });
+});
+
+/* 数字滚动 & 进度环过渡 */
+const NUM_STATE = {};
+let ringShown = 0;
+
+function animateDynamic(){
+  document.querySelectorAll('[data-num]').forEach(function(el){
+    const key = el.getAttribute('data-k') || '';
+    const to = Number(el.getAttribute('data-num')) || 0;
+    const suffix = el.getAttribute('data-suffix') || '';
+    const from = (key in NUM_STATE) ? NUM_STATE[key] : 0;
+    NUM_STATE[key] = to;
+    if(from === to){ el.textContent = to + suffix; return; }
+    if(el._raf) cancelAnimationFrame(el._raf);
+    const t0 = performance.now();
+    const dur = 680;
+    const step = function(t){
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * e) + suffix;
+      if(p < 1) el._raf = requestAnimationFrame(step);
+    };
+    el._raf = requestAnimationFrame(step);
+  });
+
+  document.querySelectorAll('.ring[data-p]').forEach(function(el){
+    const to = Number(el.getAttribute('data-p')) || 0;
+    ringShown = to;
+    requestAnimationFrame(function(){ el.style.setProperty('--p', to); });
+  });
+}
+
+function render(){
+  const prev = skipAnim ? null : captureListRects();
+  skipAnim = false;
+  const moved = (render_lastView !== state.view) || (render_lastSel !== state.sel);
+  const v = state.view;
+  const el = document.getElementById('view');
+  if(v === 'week') el.innerHTML = viewWeek();
+  else if(v === 'log') el.innerHTML = viewLog();
+  else if(v === 'set') el.innerHTML = viewSet();
+  else el.innerHTML = viewToday();
+  document.querySelectorAll('nav button').forEach(b => {
+    b.classList.toggle('on', b.getAttribute('data-tab') === v);
+  });
+  animateList(prev);
+  animateDynamic();
+  if(moved){
+    el.classList.remove('page-enter');
+    void el.offsetWidth;
+    el.classList.add('page-enter');
+  }
+  positionNavIndicator();
+  if(moved) window.scrollTo({top:0, behavior:'instant'});
+  render_lastView = v;
+  render_lastSel = state.sel;
+}
+let render_lastView = null, render_lastSel = null, skipAnim = false;
+
+applyTheme();
+render();
+syncNative();
+</script>
+</body>
+</html>
