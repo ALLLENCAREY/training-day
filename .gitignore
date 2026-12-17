@@ -2,3 +2,8 @@ node_modules/
 .DS_Store
 *.log
 
+# Android 构建产物
+android/build/
+android/assets/index.html
+android/trainingday.jks
+dist/

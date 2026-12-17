@@ -17,6 +17,14 @@
 
 ## 使用
 
+### 装 APK（安卓手机）
+
+到 [Releases](../../releases) 下载 `training-day-x.y.z.apk`，传到手机安装即可（首次需允许「安装未知来源应用」）。
+
+包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，只有约 45 KB，**不申请任何权限、不联网**。
+
+### 网页版
+
 ```text
 直接用浏览器打开 index.html
 ```
@@ -27,6 +35,21 @@
 2. 打开 `https://<你的用户名>.github.io/<仓库名>/`。
 
 手机使用建议把页面「添加到主屏幕」，配合 Safari / Chrome 全屏运行，观感接近原生。
+
+## 自己打 APK
+
+安卓壳在 `android/`，**不用 Gradle**，一条命令出包：
+
+```powershell
+# 需要 JDK 17 + Android SDK（build-tools;34.0.0、platforms;android-34）
+$env:ANDROID_SDK = "C:\Android\sdk"
+$env:JAVA_HOME   = "C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot"
+pwsh -File android/build.ps1
+```
+
+产物在 `dist/training-day-1.0.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
+
+壳的实现：WebView 通过拦截 `https://app.local/` 从 assets 读页面，origin 是 https，所以 `localStorage` 能正常持久化（`file://` 下会被限制）。没有网络权限，外部链接一律拦截。
 
 ## 测试
 
@@ -41,7 +64,12 @@ node --test
 ## 结构
 
 ```text
-index.html          整个 App（HTML + CSS + JS 内联）
+index.html          整个 App（HTML + CSS + JS 内联，唯一数据源）
+android/            安卓原生壳
+  AndroidManifest.xml
+  src/…/MainActivity.java
+  res/               图标、主题、字符串
+  build.ps1          无 Gradle 打包脚本
 test/
   planParser.test.js    粘贴计划 → 周计划解析
   markdownPlan.test.js  Markdown 符号、纯符号假动作清理
