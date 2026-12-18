@@ -31,6 +31,12 @@
 
 到 [Releases](../../releases) 下载 `training-day-x.y.z.apk`，传到手机安装即可（首次需允许「安装未知来源应用」）。
 
+国内直连 GitHub 慢的话，三个办法任选：
+
+- 走代理下同一个文件：`https://gh-proxy.com/` 或 `https://ghfile.geekertao.top/` 拼在完整下载地址前面。
+- 用 App 自己的「检查更新」：它已经把上面几个源都排进去了，逐个试，谁通用谁，还带断点续传，网断一次不用重下。
+- 在 [Gitee 镜像](https://gitee.com/ReDiveCarey/training-day) 看源码（代码与模型都在，可直接照着 `android/build.ps1` 自己打一个包）。
+
 包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，约 32 MB（其中 23 MB 是本地模型，16 MB 是 ONNX Runtime 原生库，压缩后合计 32 MB），申请通知、开机自启、网络、安装未知应用四项权限。**网络权限只服务于「检查更新」**，页面本身仍然不发任何请求，不需要账号也不上传数据。仅含 `arm64-v8a`，近几年所有安卓手机都支持。
 
 不想带模型的话，把 `android/assets/model_quantized.onnx`、`android/assets/vocab.txt`、`android/assets/action_lib.txt`、`android/lib/`、`android/libs/` 删掉，再删掉 `src` 下的 `SemanticModel.java` 与 `MainActivity` 里的模型桥，就能回到 40 KB 的纯规则版——页面里的 `semBridge()` 检测不到原生桥会自动降级，不会报错。
