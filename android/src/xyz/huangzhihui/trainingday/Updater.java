@@ -44,6 +44,7 @@ public class Updater {
     private volatile boolean busy;
     private JSONObject manifest;
     private File pending;
+    private volatile boolean cancelled;
 
     public Updater(Context c, Handler ui) {
         this.ctx = c.getApplicationContext();
@@ -111,7 +112,57 @@ public class Updater {
         }, "upd-check").start();
     }
 
-    public void start(final Callback cb) {
+    /**
+     * 交给后台服务去下：退出应用、锁屏都不中断，进度挂在通知栏。
+     * 服务里跑的还是同一套逻辑（补丁优先 → 整包多源 → 三重校验）。
+     */
+    public void start(Callback cb) {
+        JSONObject m = manifest;
+        if (m == null) {
+            try {
+                m = loadManifest();
+            } catch (Throwable e) {
+                emit(cb, err("bad_manifest", "读不到更新清单：" + shortMsg(e)));
+                return;
+            }
+            manifest = m;
+        }
+        if (m == null) {
+            emit(cb, err("bad_manifest", "读不到更新清单"));
+            return;
+        }
+        if (!UpdateCore.isSha256Hex(m.optString("sha256", ""))) {
+            emit(cb, err("bad_manifest", "更新清单不完整，已忽略"));
+            return;
+        }
+        if (UpdateService.running) {
+            emit(cb, err("busy", "已经在后台下载了"));
+            return;
+        }
+        emit(cb, stage("background", "后台下载中，退出应用也不会断"));
+        UpdateService.enqueue(ctx, m.toString());
+    }
+
+    /** 后台服务自己造一个 Updater 时，把清单原文喂进来。 */
+    void loadManifestJson(String json) {
+        try {
+            manifest = new JSONObject(json);
+        } catch (Throwable e) {
+            manifest = null;
+        }
+    }
+
+    /** 通知栏点「取消」时调这里，下载线程会在下一个数据块处退出。 */
+    void cancel() {
+        cancelled = true;
+    }
+
+    /** 服务下完的文件认回来，install() 才有东西可装。 */
+    void adopt(File f) {
+        if (f != null && f.exists()) pending = f;
+    }
+
+    void runNow(final Callback cb) {
         if (busy) {
             emit(cb, err("busy", "正在下载中"));
             return;
@@ -134,7 +185,10 @@ public class Updater {
                         return;
                     }
                     String name = safeName(m.optString("asset", "update.apk"));
-                    f = new File(updateDir(), name);
+                    File dir = updateDir();
+                    f = new File(dir, name);
+                    File part = new File(dir, name + ".part");
+                    long expect = m.optLong("size", 0);
 
                     // 1) 先试差分补丁：一百多 KB 下完就地合成
                     boolean good = false;
@@ -142,33 +196,44 @@ public class Updater {
                     if (pi != null) good = tryPatch(m, pi, f, cb);
                     if (!good) deleteQuietly(f);
 
-                    // 2) 再走整包：每个源下完立刻校验，对不上就换下一个
-                    //    （Gitee 附件没跟上版本时，旧包 sha256 会不符，这里必须能自动跳过）
+                    // 2) 再走整包：先写 .part，断了下次从断点接着下；
+                    //    每个源下完立刻校验，内容不符就删掉换下一个
                     if (!good) {
                         String lastErr = null;
                         for (String u : urls) {
+                            if (cancelled) {
+                                lastErr = "已取消";
+                                break;
+                            }
                             try {
-                                downloadTo(u, f, m.optLong("size", 0), cb);
+                                downloadTo(u, part, expect, cb);
                                 emit(cb, stage("verifying", "正在校验安装包"));
-                                String why = verify(f, m);
+                                String why = verify(part, m);
                                 if (why == null) {
+                                    deleteQuietly(f);
+                                    if (!part.renameTo(f)) {
+                                        copy(part, f);
+                                        deleteQuietly(part);
+                                    }
                                     good = true;
                                     lastErr = null;
                                     break;
                                 }
                                 lastErr = why;
                                 Log.w(TAG, "mirror content rejected: " + u + " / " + why);
-                                deleteQuietly(f);
-                                emit(cb, progress(-1, 0, m.optLong("size", 0), "这个源不对，换下一个"));
+                                deleteQuietly(part);
+                                emit(cb, progress(-1, 0, expect, "这个源不对，换下一个", ""));
                             } catch (Throwable e) {
                                 lastErr = shortMsg(e);
                                 Log.w(TAG, "mirror failed: " + u, e);
-                                deleteQuietly(f);
-                                emit(cb, progress(-1, 0, m.optLong("size", 0), "换一个源重试"));
+                                if (cancelled) break;
+                                // 网络断了不清 .part，下一个源从断点接着下
+                                emit(cb, progress(-1, 0, expect, "换一个源接着下", ""));
                             }
                         }
                         if (!good) {
-                            emit(cb, err("net", "所有下载源都失败了：" + (lastErr == null ? "" : lastErr)));
+                            emit(cb, err(cancelled ? "cancel" : "net",
+                                    cancelled ? "已取消下载" : "所有下载源都失败了：" + (lastErr == null ? "" : lastErr)));
                             return;
                         }
                     }
@@ -178,11 +243,16 @@ public class Updater {
                     o.put("ok", true);
                     o.put("path", f.getName());
                     o.put("sizeText", UpdateCore.humanSize(f.length()));
+                    o.put("background", true);   // 现在下载一律在后台服务里跑
                     emit(cb, o.toString());
                 } catch (Throwable e) {
                     Log.e(TAG, "download failed", e);
-                    if (f != null) deleteQuietly(f);
-                    emit(cb, err("net", "下载失败：" + shortMsg(e)));
+                    if (f != null && f != pending) deleteQuietly(f);
+                    if (cancelled) {
+                        emit(cb, err("cancel", "已取消下载"));
+                    } else {
+                        emit(cb, err("net", "下载失败：" + shortMsg(e)));
+                    }
                 } finally {
                     busy = false;
                 }
@@ -365,27 +435,51 @@ public class Updater {
 
     // =====================  下载与校验  =====================
 
-    private void downloadTo(String url, File out, long expect, Callback cb) throws Exception {
+    private void downloadTo(String url, File part, long expect, Callback cb) throws Exception {
+        long have = part.exists() ? part.length() : 0;
+        if (expect > 0 && have > expect) {
+            deleteQuietly(part);
+            have = 0;
+        }
+        if (expect > 0 && have == expect) {
+            emit(cb, progress(100, have, expect, "已经下完", ""));
+            return;
+        }
         HttpURLConnection c = open(url, true, "application/octet-stream");
         try {
+            // 有断点就只要后半段；服务端给 206 就接着写，给 200 说明不支持 Range，从头来
+            if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
             int code = c.getResponseCode();
-            if (code != 200) throw new IOException("HTTP " + code);
-            long total = c.getContentLength() > 0 ? c.getContentLength() : expect;
+            boolean append;
+            if (code == 206) {
+                append = true;
+            } else if (code == 200) {
+                append = false;
+                have = 0;
+            } else {
+                throw new IOException("HTTP " + code);
+            }
+            long total = expect > 0 ? expect
+                    : (c.getContentLength() > 0 ? c.getContentLength() + have : 0);
             InputStream in = c.getInputStream();
-            FileOutputStream fos = new FileOutputStream(out);
+            FileOutputStream fos = new FileOutputStream(part, append);
             byte[] buf = new byte[64 * 1024];
-            long got = 0;
+            long got = have;
+            long startAt = System.currentTimeMillis();
             long lastPush = 0;
             try {
                 int n;
                 while ((n = in.read(buf)) > 0) {
+                    if (cancelled) throw new IOException("已取消");
                     fos.write(buf, 0, n);
                     got += n;
                     long now = System.currentTimeMillis();
-                    if (now - lastPush > 200) {
+                    if (now - lastPush > 400) {
                         lastPush = now;
+                        long dt = now - startAt;
+                        long speed = dt > 500 ? (got - have) * 1000 / dt : 0;
                         int pct = total > 0 ? (int) (got * 100 / total) : 0;
-                        emit(cb, progress(pct, got, total, "下载中"));
+                        emit(cb, progress(pct, got, total, "下载中", speed > 0 ? UpdateCore.humanSize(speed) + "/s" : ""));
                     }
                 }
                 fos.flush();
@@ -393,7 +487,8 @@ public class Updater {
                 try { fos.close(); } catch (Throwable ignore) { }
                 try { in.close(); } catch (Throwable ignore) { }
             }
-            emit(cb, progress(100, got, total, "下载完成"));
+            if (total > 0 && got != total) throw new IOException("连接提前结束，已存 " + got + " 字节");
+            emit(cb, progress(100, got, total, "下载完成", ""));
         } finally {
             c.disconnect();
         }
@@ -497,7 +592,7 @@ public class Updater {
 
     // =====================  杂项  =====================
 
-    private File updateDir() {
+    File updateDir() {
         File d = new File(ctx.getCacheDir(), "updates");
         if (!d.exists()) d.mkdirs();
         return d;
@@ -526,6 +621,21 @@ public class Updater {
         String n = name.replace("\\", "_").replace("/", "_").replace("..", "_");
         if (!n.toLowerCase().endsWith(".apk")) n = n + ".apk";
         return n;
+    }
+
+    /** renameTo 在跨挂载点或文件被占用时会失败，退回到逐块复制。 */
+    private static void copy(File from, File to) throws IOException {
+        InputStream in = new FileInputStream(from);
+        FileOutputStream out = new FileOutputStream(to);
+        try {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.flush();
+        } finally {
+            try { in.close(); } catch (Throwable ignore) { }
+            try { out.close(); } catch (Throwable ignore) { }
+        }
     }
 
     private static void deleteQuietly(File f) {
@@ -560,7 +670,7 @@ public class Updater {
         }
     }
 
-    private static String progress(int pct, long got, long total, String state) {
+    private static String progress(int pct, long got, long total, String state, String speed) {
         try {
             JSONObject o = new JSONObject();
             o.put("event", pct < 0 ? "retry" : "progress");
@@ -569,6 +679,7 @@ public class Updater {
             o.put("got", got);
             o.put("total", total);
             o.put("state", state);
+            o.put("speed", speed == null ? "" : speed);
             return o.toString();
         } catch (Throwable e) {
             return "{\"event\":\"progress\"}";

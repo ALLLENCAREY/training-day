@@ -2369,7 +2369,7 @@ window.__upd = function(raw){
   if(ev === 'progress'){
     UPD.pct = d.pct || 0;
     UPD.phase = 'downloading';
-    UPD.msg = '下载中 ' + UPD.pct + '%';
+    UPD.msg = '后台下载中 ' + UPD.pct + '%' + (d.speed ? ' · ' + d.speed : '') + '，可以退出应用，下完会提醒你';
     UPD.btn = '下载中…';
     updPaint();
     return;
@@ -2377,12 +2377,19 @@ window.__upd = function(raw){
 
   if(ev === 'retry'){
     UPD.phase = 'downloading';
-    UPD.msg = '这个源不通，换一个重试…';
+    UPD.msg = (d.state || '这个源不通') + '，已保留已下载的部分，换下一个源接着下…';
     updPaint();
     return;
   }
 
   if(ev === 'stage'){
+    if(d.stage === 'background'){
+      UPD.phase = 'downloading';
+      UPD.msg = d.message || '后台下载中，退出应用也不会断';
+      UPD.btn = '下载中…';
+      updPaint();
+      return;
+    }
     if(d.stage === 'patch_download'){
       UPD.pct = 0;
       UPD.phase = 'downloading';
@@ -2405,7 +2412,7 @@ window.__upd = function(raw){
 
   if(ev === 'done'){
     UPD.pct = 100;
-    updSet('ready', '安装包已就绪' + (d.sizeText ? '（' + d.sizeText + '）' : '') + '，点下面交给系统安装', 'good', '安装');
+    updSet('ready', (d.background ? '后台已下好' : '安装包已就绪') + (d.sizeText ? '（' + d.sizeText + '）' : '') + '，点下面交给系统安装', 'good', '安装');
     return;
   }
 

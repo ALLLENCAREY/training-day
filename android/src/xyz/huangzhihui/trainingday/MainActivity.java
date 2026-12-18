@@ -29,6 +29,7 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Calendar;
@@ -72,6 +73,14 @@ public class MainActivity extends Activity {
 
         sem = new SemanticModel(this);
         upd = new Updater(this, ui);
+
+        // 后台下载服务把事件喂过来：页面在就转给页面，同时把下好的文件认领回来
+        UpdateService.sink = new UpdateService.Sink() {
+            public void onUpdateEvent(String json) {
+                pushUpdate(json);
+                adoptIfDone(json);
+            }
+        };
 
         web = new WebView(this);
         web.setBackgroundColor(BG);
@@ -144,6 +153,33 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         syncSystemTheme();
+        // 后台下载跑完了可能是在页面关着的时候，回来先补齐状态再让页面继续
+        try {
+            if (UpdateService.running && UpdateService.lastEvent != null) {
+                pushUpdate(UpdateService.lastEvent);
+            }
+            String done = UpdateService.donePath;
+            if (done != null && done.length() > 0 && upd != null) {
+                upd.adopt(new File(upd.updateDir(), done));
+                if (UpdateService.lastEvent != null) pushUpdate(UpdateService.lastEvent);
+                UpdateService.donePath = null;
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "resume update state", e);
+        }
+    }
+
+    /** 事件里带 path 就说明下好了，认领成本地文件，install() 才装得起来。 */
+    private void adoptIfDone(String json) {
+        try {
+            if (json == null || json.indexOf("\"event\":\"done\"") < 0) return;
+            JSONObject o = new JSONObject(json);
+            String path = o.optString("path", "");
+            if (path.length() == 0 || upd == null) return;
+            upd.adopt(new File(upd.updateDir(), path));
+        } catch (Throwable e) {
+            Log.w(TAG, "adopt done", e);
+        }
     }
 
     // =====================  系统深浅色  =====================
@@ -478,6 +514,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (unloadTask != null) ui.removeCallbacks(unloadTask);
         if (sem != null) sem.close();
+        UpdateService.sink = null;
         if (web != null) {
             web.destroy();
             web = null;
