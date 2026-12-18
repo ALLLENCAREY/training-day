@@ -17,6 +17,7 @@
 - **单文件零依赖**：所有 HTML/CSS/JS 内联在 `index.html` 里，双击即用，可以直接丢手机浏览器或打包成 App 壳。
 - **训练计划**：按周编排，每天若干动作，标明组数、次数/时长、组间休息与动作要领。
 - **粘贴导入**：把教练发的文字计划整段粘进去，自动拆成「周几练什么、每个动作几组几次」，支持 Markdown 符号、时长、部位补全。
+- **本地小模型校正（APK 内）**：内置 `bge-small-zh-v1.5` 中文向量模型（int8 量化，23 MB），规则认不准的动作名会拿去和动作库做语义匹配，过阈值才改写。平时不加载，点「识别并写入」才临时启动，导入完 10 秒没用自动卸载。**全离线，不需要 key**。
 - **今日视图**：只显示今天的计划，动作逐条勾选，进度环实时反馈，意外点击也不会丢数据。
 - **本周 / 记录**：按周查看安排，历史打卡留痕，支持清空当前计划的打卡记录。
 - **自动休息计时**：送组间休息倒计时，切后台也能校准回来。
@@ -29,7 +30,9 @@
 
 到 [Releases](../../releases) 下载 `training-day-x.y.z.apk`，传到手机安装即可（首次需允许「安装未知来源应用」）。
 
-包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，只有约 45 KB，**不申请任何权限、不联网**。
+包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，约 32 MB（其中 23 MB 是本地模型，16 MB 是 ONNX Runtime 原生库，压缩后合计 32 MB），只申请「通知」与「开机自启」两个权限，**不联网、不申请网络权限**。仅含 `arm64-v8a`，近几年所有安卓手机都支持。
+
+不想带模型的话，把 `android/assets/model_quantized.onnx`、`android/assets/vocab.txt`、`android/assets/action_lib.txt`、`android/lib/`、`android/libs/` 删掉，再删掉 `src` 下的 `SemanticModel.java` 与 `MainActivity` 里的模型桥，就能回到 40 KB 的纯规则版——页面里的 `semBridge()` 检测不到原生桥会自动降级，不会报错。
 
 ### 网页版
 
@@ -55,7 +58,9 @@ $env:JAVA_HOME   = "C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot"
 pwsh -File android/build.ps1
 ```
 
-产物在 `dist/training-day-1.0.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
+产物在 `dist/training-day-1.1.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
+
+模型与运行时文件已经在仓库里（`android/assets/` 与 `android/lib/`、`android/libs/`），`build.ps1` 会自动把它们塞进包：`.jar` 和源码一起交给 `d8`，`.so` 以**不压缩**方式写入 APK（否则 Android 装不了）。
 
 壳的实现：WebView 通过拦截 `https://app.local/` 从 assets 读页面，origin 是 https，所以 `localStorage` 能正常持久化（`file://` 下会被限制）。没有网络权限，外部链接一律拦截。
 
@@ -75,7 +80,15 @@ node --test
 index.html          整个 App（HTML + CSS + JS 内联，唯一数据源）
 android/            安卓原生壳
   AndroidManifest.xml
-  src/…/MainActivity.java
+  src/…/MainActivity.java       WebView 壳 + TrainApp 桥（存储/提醒/模型）
+  src/…/SemanticModel.java      ONNX 推理 + 中文分词 + 向量匹配
+  src/…/AlarmReceiver.java      到点通知
+  src/…/BootReceiver.java       开机重排闹钟
+  assets/model_quantized.onnx   本地向量模型（int8）
+  assets/vocab.txt              模型词表
+  assets/action_lib.txt         动作库名字（与页面内置动作库同步）
+  lib/arm64-v8a/*.so            ONNX Runtime 原生库
+  libs/onnxruntime.jar          ONNX Runtime Java API
   res/               图标、主题、字符串
   build.ps1          无 Gradle 打包脚本
 test/
@@ -84,6 +97,14 @@ test/
   exLib.test.js         按部位自动补动作清单
   semFix.test.js        本地小模型校正（仅原生壳内生效）
 ```
+
+## 模型与第三方许可
+
+- 向量模型：**BAAI `bge-small-zh-v1.5`**（MIT License），本仓库放的是 int8 量化后的 ONNX 版本。
+- 推理运行时：**ONNX Runtime**（MIT License），只取了 `arm64-v8a` 的库。
+- 两者都可自由分发；本仓库对它们不做任何修改，仅打包。
+
+模型只做「编码 + 余弦相似度」，不生成文本，也因此不需要联网和 API key。
 
 ## 说明
 

@@ -12,7 +12,7 @@ $Out   = Join-Path $Root "build"
 $Dist  = Join-Path $Root "..\dist"
 $Ks    = Join-Path $Root "trainingday.jks"
 $KsPass = "trainingday"
-$ApkName = "training-day-1.0.0.apk"
+$ApkName = "training-day-1.1.0.apk"
 
 foreach ($p in @($Bt, $Jar, (Join-Path $Jdk "bin\javac.exe"))) {
     if (-not (Test-Path -LiteralPath $p)) { throw "缺少依赖：$p" }
@@ -49,20 +49,34 @@ Write-Host "[3/7] 资源链接完成"
 $sources = @()
 $sources += (Get-ChildItem -LiteralPath (Join-Path $Root "src") -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 $sources += (Get-ChildItem -LiteralPath (Join-Path $Out "gen") -Recurse -Filter *.java | ForEach-Object { $_.FullName })
-& (Join-Path $Jdk "bin\javac.exe") -encoding UTF-8 -nowarn -source 8 -target 8 -bootclasspath $Jar -d (Join-Path $Out "classes") $sources
+$OrtJar = Join-Path $Root "libs\onnxruntime.jar"
+$cp = $Jar
+if (Test-Path -LiteralPath $OrtJar) { $cp = $Jar + ";" + $OrtJar }
+& (Join-Path $Jdk "bin\javac.exe") -encoding UTF-8 -nowarn -source 8 -target 8 -bootclasspath $Jar -classpath $cp -d (Join-Path $Out "classes") $sources
 if ($LASTEXITCODE -ne 0) { throw "javac 失败" }
 Write-Host "[4/7] Java 编译完成"
 
 # 5. dex
 $classJar = Join-Path $Out "classes.jar"
 & (Join-Path $Jdk "bin\jar.exe") cf $classJar -C (Join-Path $Out "classes") .
-& (Join-Path $Bt "d8.bat") --lib $Jar --min-api 24 --output (Join-Path $Out "dex") $classJar
+$dexInputs = @($classJar)
+if (Test-Path -LiteralPath $OrtJar) { $dexInputs += $OrtJar }
+& (Join-Path $Bt "d8.bat") --lib $Jar --min-api 24 --output (Join-Path $Out "dex") @dexInputs
 if ($LASTEXITCODE -ne 0) { throw "d8 失败" }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open($unsigned, "Update")
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
     $zip, (Join-Path $Out "dex\classes.dex"), "classes.dex",
     [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+# 原生库必须不压缩进包
+$libDir = Join-Path $Root "lib"
+if (Test-Path -LiteralPath $libDir) {
+    Get-ChildItem -LiteralPath $libDir -Recurse -File | ForEach-Object {
+        $rel = "lib/" + $_.Directory.Name + "/" + $_.Name
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::NoCompression) | Out-Null
+        Write-Host ("      + " + $rel)
+    }
+}
 $zip.Dispose()
 Write-Host "[5/7] dex 打包完成"
 
