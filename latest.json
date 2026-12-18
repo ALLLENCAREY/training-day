@@ -1,20 +1,33 @@
 {
-  "versionCode": 5,
-  "versionName": "1.3.1",
-  "size": 33244031,
-  "sha256": "237d2447b9c4ba8607a66156517b6257bf1875d04270bcaa62ced9692e4ac560",
-  "tag": "v1.3.1",
-  "asset": "training-day-1.3.1.apk",
+  "versionCode": 6,
+  "versionName": "1.4.0",
+  "size": 33256319,
+  "sha256": "e41e7b7541d5d94526c585270879a06095d5f8b260d629c75a0cbc1beb3636db",
+  "tag": "v1.4.0",
+  "asset": "training-day-1.4.0.apk",
   "mirrors": [
-    "https://gitee.com/ReDiveCarey/training-day/releases/download/v1.3.1/training-day-1.3.1.apk",
-    "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.3.1/training-day-1.3.1.apk",
-    "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.3.1/training-day-1.3.1.apk",
-    "https://github.com/ALLLENCAREY/training-day/releases/download/v1.3.1/training-day-1.3.1.apk"
+    "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.0/training-day-1.4.0.apk",
+    "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.0/training-day-1.4.0.apk",
+    "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.0/training-day-1.4.0.apk"
+  ],
+  "patches": [
+    {
+      "from": 5,
+      "to": 6,
+      "asset": "patch-5-6.bin",
+      "size": 120536,
+      "sha256": "52eb787871cbacaca60a8350ac5f4b2054a087500ab06b54536ff70bb837e282",
+      "mirrors": [
+        "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.0/patch-5-6.bin",
+        "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.0/patch-5-6.bin",
+        "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.0/patch-5-6.bin"
+      ]
+    }
   ],
   "notes": [
-    "清单加 Gitee 主源，国内直连更快",
-    "安装包同时挂 Gitee 与 GitHub，哪个通走哪个",
-    "账号改名后指向新仓库地址，不再依赖旧链接跳转",
-    "三重校验：体积 + SHA-256 + 签名"
+    "更新只下补丁：模型没变，升级包从 32 MB 降到 118 KB，点一下几秒装完",
+    "手动填写计划：设置 → 计划 → 手动填写，周一到周日逐天改名字和动作",
+    "外观跟随系统：手机切深色应用立刻跟着变，状态栏和导航栏也跟页面同色",
+    "下载更稳：多个源逐个试，某个源给的是旧包会自动换下一个"
   ]
 }
