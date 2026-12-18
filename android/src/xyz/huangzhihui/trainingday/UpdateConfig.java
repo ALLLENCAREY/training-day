@@ -2,7 +2,7 @@ package xyz.huangzhihui.trainingday;
 
 /**
  * 更新源配置。两个发行版（开源 / 品牌）共用同一套 Updater 代码，只换这个文件。
- * 开源版：公开清单多源（jsDelivr → GitHub raw → 代理），包里不写任何密钥。
+ * 开源版：公开清单多源（Gitee → jsDelivr → GitHub raw → 代理），包里不写任何密钥。
  */
 public final class UpdateConfig {
 
@@ -12,7 +12,7 @@ public final class UpdateConfig {
     public static final String CHANNEL = "oss";
 
     /** 开源版不走仓库 API，这两个字段留空即可。 */
-    public static final String REPO_OWNER = "ReDiveCarey";
+    public static final String REPO_OWNER = "ALLLENCAREY";
     public static final String REPO_NAME = "training-day";
 
     public static final String MANIFEST_PATH = "latest.json";
@@ -22,13 +22,14 @@ public final class UpdateConfig {
 
     /**
      * 清单地址，按顺序尝试。
-     * jsDelivr 放第一：国内通常可达，发版后脚本会主动 purge 缓存。
-     * 直连 GitHub raw 排第二，代理兜底第三。
+     * Gitee 放第一：国内直连最快；jsDelivr 第二（发版后脚本会 purge 缓存）；
+     * GitHub raw 第三，gh-proxy 代理兜底第四。
      */
     public static final String[] OSS_MANIFESTS = new String[]{
-            "https://fastly.jsdelivr.net/gh/ReDiveCarey/training-day@main/latest.json",
-            "https://raw.githubusercontent.com/ReDiveCarey/training-day/main/latest.json",
-            "https://gh-proxy.com/https://raw.githubusercontent.com/ReDiveCarey/training-day/main/latest.json"
+            "https://gitee.com/ReDiveCarey/training-day/raw/main/latest.json",
+            "https://fastly.jsdelivr.net/gh/ALLLENCAREY/training-day@main/latest.json",
+            "https://raw.githubusercontent.com/ALLLENCAREY/training-day/main/latest.json",
+            "https://gh-proxy.com/https://raw.githubusercontent.com/ALLLENCAREY/training-day/main/latest.json"
     };
 
     private UpdateConfig() {

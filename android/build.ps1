@@ -12,7 +12,7 @@ $Out   = Join-Path $Root "build"
 $Dist  = Join-Path $Root "..\dist"
 $Ks    = Join-Path $Root "trainingday.jks"
 $KsPass = "trainingday"
-$ApkName = "training-day-1.3.0.apk"
+$ApkName = "training-day-1.3.1.apk"
 
 foreach ($p in @($Bt, $Jar, (Join-Path $Jdk "bin\javac.exe"))) {
     if (-not (Test-Path -LiteralPath $p)) { throw "缺少依赖：$p" }

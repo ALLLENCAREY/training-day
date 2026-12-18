@@ -50,14 +50,14 @@
 
 ### 内置更新
 
-设置页底部有「检查更新」，装过 1.3.0 之后就能在应用里直接升版本：
+设置页底部有「检查更新」，装过 1.3.1 之后就能在应用里直接升版本：
 
 1. 点「检查更新」→ 读 `latest.json`，比较 `versionCode`，有新版本就列出说明和体积。
-2. 点「下载并安装」→ 依次试清单里 `mirrors` 的地址（国内用代理镜像，海外直连 GitHub）。
+2. 点「下载并安装」→ 依次试清单里 `mirrors` 的地址（Gitee 与代理镜像优先，海外直连 GitHub 也留着）。
 3. 下载完做三道校验：**体积、SHA-256、应用签名**。三项必须全对，否则丢弃重来，绝不安装。
 4. 校验通过后拉起系统安装器覆盖安装，数据（记录、计划、皮肤）都保留。
 
-清单地址按 `jsDelivr → GitHub raw → 代理` 顺序试，下载地址在 `latest.json` 的 `mirrors` 数组里，换源只改清单、不用重发版。想自己发版看 `android/build.ps1` 与仓库根的 `latest.json`。
+清单地址按 `Gitee → jsDelivr → GitHub raw → 代理` 顺序试，下载地址在 `latest.json` 的 `mirrors` 数组里，换源只改清单、不用重发版。想自己发版看 `android/build.ps1` 与仓库根的 `latest.json`。
 
 ## 自己打 APK
 
@@ -70,7 +70,7 @@ $env:JAVA_HOME   = "C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot"
 pwsh -File android/build.ps1
 ```
 
-产物在 `dist/training-day-1.3.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
+产物在 `dist/training-day-1.3.1.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
 
 模型与运行时文件已经在仓库里（`android/assets/` 与 `android/lib/`、`android/libs/`），`build.ps1` 会自动把它们塞进包：`.jar` 和源码一起交给 `d8`，`.so` 以**不压缩**方式写入 APK（否则 Android 装不了）。
 
@@ -123,6 +123,10 @@ test/
 模型只做「编码 + 余弦相似度」，不生成文本，也因此不需要联网和 API key。
 
 ## 更新记录
+
+**1.3.1**
+
+- 清单加 Gitee 主源（国内直连最快），安装包也挂一份 Gitee Release；GitHub / jsDelivr / 代理仍在备选。
 
 **1.3.0**
 
