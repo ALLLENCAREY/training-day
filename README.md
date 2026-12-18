@@ -6,6 +6,12 @@
 
 > **源码公开，但不是开源项目**：许可为 PolyForm Noncommercial 1.0.0——可自由查看、学习、修改、自用、免费分享，**禁止出售或以软件副本获取经济收益**。详见 [LICENSE](./LICENSE) 与 [中文对照](./LICENSE.zh.md)。
 
+## 在线预览
+
+**<https://redivecarey.github.io/training-day/>**
+
+手机浏览器直接打开就能用，不用装任何东西；想要原生 App 的体验就下下面的 APK。
+
 ## 特性
 
 - **单文件零依赖**：所有 HTML/CSS/JS 内联在 `index.html` 里，双击即用，可以直接丢手机浏览器或打包成 App 壳。

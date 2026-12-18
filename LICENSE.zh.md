@@ -1,6 +1,6 @@
 # 许可中文对照（仅供理解，法律效力以 [LICENSE](./LICENSE) 英文原文为准）
 
-**版权人：Allen CAREY（GitHub: ReDiveCarey），2026。**
+**版权人：えええ，2026。**
 
 本项目使用 **PolyForm Noncommercial License 1.0.0**。
 
