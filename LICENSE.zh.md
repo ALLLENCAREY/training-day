@@ -1,5 +1,7 @@
 # 许可中文对照（仅供理解，法律效力以 [LICENSE](./LICENSE) 英文原文为准）
 
+**版权人：Allen CAREY（GitHub: ReDiveCarey），2026。**
+
 本项目使用 **PolyForm Noncommercial License 1.0.0**。
 
 > 一句话：源码公开，可以看、可以学、可以自己改了用，**但不能拿去赚钱**。所以它**不是开源许可**（开源定义要求允许商业使用），准确说法是「源码可见（source-available）」。
