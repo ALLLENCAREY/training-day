@@ -32,7 +32,7 @@ import java.io.InputStream;
 import java.util.Calendar;
 
 /**
- * 单文件训练日 App 的原生壳（品牌版）。
+ * 单文件训练日 App 的原生壳（开源版）。
  * 页面资源全部从 assets 读取，通过 https://app.local/ 提供，localStorage 才能持久化。
  * 额外提供：本地小模型（动作名语义对齐）、定时提醒、开机恢复、原生存储桥。
  */
@@ -49,8 +49,16 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private SemanticModel sem;
+    private Updater upd;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable unloadTask;
+
+    /** 更新组件的所有事件都转成一次 JS 回调，网页按 event 字段分派。 */
+    private final Updater.Callback updCb = new Updater.Callback() {
+        public void onEvent(String json) {
+            pushUpdate(json);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -61,6 +69,7 @@ public class MainActivity extends Activity {
         w.setNavigationBarColor(0xFF141009);
 
         sem = new SemanticModel(this);
+        upd = new Updater(this, ui);
 
         web = new WebView(this);
         web.setBackgroundColor(BG);
@@ -189,6 +198,48 @@ public class MainActivity extends Activity {
                 return "[]";
             }
         }
+
+        // ---------- 内置更新 ----------
+
+        @JavascriptInterface
+        public String updateInfo() {
+            return upd == null ? "{\"ok\":false}" : upd.info();
+        }
+
+        @JavascriptInterface
+        public void updateCheck() {
+            if (upd != null) upd.check(updCb);
+        }
+
+        @JavascriptInterface
+        public void updateStart() {
+            if (upd != null) upd.start(updCb);
+        }
+
+        @JavascriptInterface
+        public void updateInstall() {
+            if (upd != null) upd.install(updCb);
+        }
+
+        @JavascriptInterface
+        public String updateReady() {
+            return (upd != null && upd.readyFile() != null) ? "1" : "0";
+        }
+    }
+
+    /** 把原生事件回灌给页面；页面没监听就静默丢弃。 */
+    void pushUpdate(final String json) {
+        ui.post(new Runnable() {
+            public void run() {
+                if (web == null) return;
+                try {
+                    String arg = JSONObject.quote(json);
+                    web.evaluateJavascript("window.__upd&&window.__upd(" + arg + ")", null);
+                } catch (Throwable e) {
+                    Log.e(TAG, "pushUpdate failed", e);
+                }
+            }
+        });
     }
 
     /** 用一次就续 10 秒；10 秒没人用就把模型卸掉，内存还给系统。 */

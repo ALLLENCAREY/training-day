@@ -31,7 +31,7 @@
 
 到 [Releases](../../releases) 下载 `training-day-x.y.z.apk`，传到手机安装即可（首次需允许「安装未知来源应用」）。
 
-包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，约 32 MB（其中 23 MB 是本地模型，16 MB 是 ONNX Runtime 原生库，压缩后合计 32 MB），只申请「通知」与「开机自启」两个权限，**不联网、不申请网络权限**。仅含 `arm64-v8a`，近几年所有安卓手机都支持。
+包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，约 32 MB（其中 23 MB 是本地模型，16 MB 是 ONNX Runtime 原生库，压缩后合计 32 MB），申请通知、开机自启、网络、安装未知应用四项权限。**网络权限只服务于「检查更新」**，页面本身仍然不发任何请求，不需要账号也不上传数据。仅含 `arm64-v8a`，近几年所有安卓手机都支持。
 
 不想带模型的话，把 `android/assets/model_quantized.onnx`、`android/assets/vocab.txt`、`android/assets/action_lib.txt`、`android/lib/`、`android/libs/` 删掉，再删掉 `src` 下的 `SemanticModel.java` 与 `MainActivity` 里的模型桥，就能回到 40 KB 的纯规则版——页面里的 `semBridge()` 检测不到原生桥会自动降级，不会报错。
 
@@ -48,6 +48,17 @@
 
 手机使用建议把页面「添加到主屏幕」，配合 Safari / Chrome 全屏运行，观感接近原生。
 
+### 内置更新
+
+设置页底部有「检查更新」，装过 1.3.0 之后就能在应用里直接升版本：
+
+1. 点「检查更新」→ 读 `latest.json`，比较 `versionCode`，有新版本就列出说明和体积。
+2. 点「下载并安装」→ 依次试清单里 `mirrors` 的地址（国内用代理镜像，海外直连 GitHub）。
+3. 下载完做三道校验：**体积、SHA-256、应用签名**。三项必须全对，否则丢弃重来，绝不安装。
+4. 校验通过后拉起系统安装器覆盖安装，数据（记录、计划、皮肤）都保留。
+
+清单地址按 `jsDelivr → GitHub raw → 代理` 顺序试，下载地址在 `latest.json` 的 `mirrors` 数组里，换源只改清单、不用重发版。想自己发版看 `android/build.ps1` 与仓库根的 `latest.json`。
+
 ## 自己打 APK
 
 安卓壳在 `android/`，**不用 Gradle**，一条命令出包：
@@ -59,11 +70,11 @@ $env:JAVA_HOME   = "C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot"
 pwsh -File android/build.ps1
 ```
 
-产物在 `dist/training-day-1.2.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
+产物在 `dist/training-day-1.3.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
 
 模型与运行时文件已经在仓库里（`android/assets/` 与 `android/lib/`、`android/libs/`），`build.ps1` 会自动把它们塞进包：`.jar` 和源码一起交给 `d8`，`.so` 以**不压缩**方式写入 APK（否则 Android 装不了）。
 
-壳的实现：WebView 通过拦截 `https://app.local/` 从 assets 读页面，origin 是 https，所以 `localStorage` 能正常持久化（`file://` 下会被限制）。没有网络权限，外部链接一律拦截。
+壳的实现：WebView 通过拦截 `https://app.local/` 从 assets 读页面，origin 是 https，所以 `localStorage` 能正常持久化（`file://` 下会被限制）。外部链接一律拦截，页面跳转不出壳；网络能力只给内置更新用（`Updater.java` 里那几个固定域名）。
 
 ## 测试
 
@@ -85,6 +96,10 @@ android/            安卓原生壳
   src/…/SemanticModel.java      ONNX 推理 + 中文分词 + 向量匹配
   src/…/AlarmReceiver.java      到点通知
   src/…/BootReceiver.java       开机重排闹钟
+  src/…/Updater.java            内置更新：查清单 / 多源下载 / 三重校验 / 调起安装器
+  src/…/UpdateCore.java         更新用的纯逻辑（版本比较、哈希、体积格式化）
+  src/…/UpdateConfig.java       清单地址与仓库配置
+  src/…/ApkProvider.java        把缓存里的安装包授给系统安装器（替代 FileProvider）
   assets/model_quantized.onnx   本地向量模型（int8）
   assets/vocab.txt              模型词表
   assets/action_lib.txt         动作库名字（与页面内置动作库同步）
@@ -108,6 +123,12 @@ test/
 模型只做「编码 + 余弦相似度」，不生成文本，也因此不需要联网和 API key。
 
 ## 更新记录
+
+**1.3.0**
+
+- 内置更新：设置页多了「检查更新」，应用内下载新包 → 体积 / SHA-256 / 签名三重校验 → 调起系统安装器覆盖安装，数据全保留。
+- 清单与安装包都走多源：jsDelivr / GitHub raw / 代理，国内不翻墙也能升。
+- 新增网络与「安装未知应用」权限，仅为更新服务；页面本身仍不发请求。
 
 **1.2.0**
 

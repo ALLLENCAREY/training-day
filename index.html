@@ -776,6 +776,26 @@ html[data-skin="apple"] .sw.on{transform:scale(1.05)}
 html[data-skin="apple"] .sw.on::after{opacity:1;transform:scale(1)}
 html[data-skin="apple"] .sw:active{transform:scale(.9)}
 
+
+
+/* ===== 检查更新卡片 ===== */
+
+.updVer{font-size:13px;color:var(--on-surface-var);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.updBody{margin:10px 0 12px;font-size:14px;line-height:1.55;color:var(--on-surface-var);word-break:break-word}
+
+.updBody.bad{color:#d0453a}
+
+.updBody.good{color:inherit;font-weight:600}
+
+.updNotes{margin:6px 0 0;padding-left:16px;list-style:disc}
+
+.updNotes li{margin:2px 0}
+
+.updBar{height:6px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;margin:0 0 12px}
+
+.updBar i{display:block;height:100%;width:0;background:var(--primary,#3b82f6);border-radius:99px;transition:width .18s ease}
+
 </style>
 <!--/SKIN:APPLE-->
 </head>
@@ -2077,6 +2097,20 @@ function viewSet(){
       
     </div>`;
 
+  const hasUpd = NATIVE && window.TrainApp && TrainApp.updateInfo;
+  let updVer = '';
+  try { updVer = hasUpd ? (JSON.parse(TrainApp.updateInfo()).versionName || '') : ''; } catch(e){ updVer = ''; }
+  const updCard = hasUpd ? `
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:2px">
+        <div><div class="lb">检查更新</div></div>
+        <div class="updVer">v${escHtml(updVer || '—')}</div>
+      </div>
+      <div id="updBody" class="updBody">点一下检查有没有新版本</div>
+      <div id="updBar" class="updBar" style="display:none"><i id="updFill"></i></div>
+      <button class="btn pri full" id="updBtn" onclick="updTap()">检查更新</button>
+    </div>` : '';
+
   setBar('设置', null, '<span data-num="' + state.days.length + '" data-k="nTrain">' + state.days.length + '</span> 练 <span data-num="' + (7-state.days.length) + '" data-k="nRest">' + (7-state.days.length) + '</span> 休');
   return `
     <div class="card">
@@ -2138,6 +2172,8 @@ function viewSet(){
 
     ${nativeCard}
 
+    ${updCard}
+
     
   `;
 }
@@ -2145,6 +2181,137 @@ function viewSet(){
 /* =========================================================
    顶栏文字
    ========================================================= */
+/* =========================================================
+   检查更新（只在原生壳里生效，网页版没有这个能力）
+   ========================================================= */
+const UPD = { phase:'idle', pct:0, msg:'', tone:'', btn:'检查更新', notes:[] };
+
+function updBridge(){
+  return (window.TrainApp && TrainApp.updateCheck) ? TrainApp : null;
+}
+
+function updPaint(){
+  const body = document.getElementById('updBody');
+  const btn = document.getElementById('updBtn');
+  const bar = document.getElementById('updBar');
+  const fill = document.getElementById('updFill');
+  if(!body || !btn) return;
+  const showBar = (UPD.phase === 'downloading');
+  if(bar) bar.style.display = showBar ? 'block' : 'none';
+  if(fill) fill.style.width = UPD.pct + '%';
+  body.className = 'updBody' + (UPD.tone ? ' ' + UPD.tone : '');
+  let html = UPD.msg || '';
+  if(UPD.notes && UPD.notes.length){
+    html += '<ul class="updNotes">' + UPD.notes.map(function(t){ return '<li>' + escHtml(t) + '</li>'; }).join('') + '</ul>';
+  }
+  body.innerHTML = html;
+  btn.textContent = UPD.btn || '检查更新';
+  btn.disabled = (UPD.phase === 'checking' || UPD.phase === 'downloading' || UPD.phase === 'verifying');
+}
+
+function updSet(phase, msg, tone, btn, notes){
+  UPD.phase = phase;
+  UPD.msg = msg || '';
+  UPD.tone = tone || '';
+  UPD.btn = btn || '检查更新';
+  UPD.notes = notes || [];
+  updPaint();
+}
+
+function updTap(){
+  const b = updBridge();
+  if(!b) return;
+  if(UPD.phase === 'ready') return updInstall();
+  if(UPD.phase === 'new') return updStart();
+  updCheck();
+}
+
+function updCheck(){
+  const b = updBridge();
+  if(!b) return;
+  UPD.pct = 0;
+  updSet('checking', '正在连接更新服务…', '', '检查中…');
+  try { b.updateCheck(); }
+  catch(e){ updSet('idle', '调用失败：' + e, 'bad', '重试'); }
+}
+
+function updStart(){
+  const b = updBridge();
+  if(!b) return;
+  UPD.pct = 0;
+  updSet('downloading', '准备下载…', '', '下载中…');
+  try { b.updateStart(); }
+  catch(e){ updSet('idle', '下载启动失败：' + e, 'bad', '重试'); }
+}
+
+function updInstall(){
+  const b = updBridge();
+  if(!b) return;
+  try { b.updateInstall(); }
+  catch(e){ updSet('ready', '打不开安装器：' + e, 'bad', '再试一次'); }
+}
+
+window.__upd = function(raw){
+  let d = null;
+  try { d = JSON.parse(raw); } catch(e){ return; }
+  if(!d || !d.event) return;
+  const ev = d.event;
+
+  if(ev === 'check'){
+    if(d.ok && d.newer){
+      const notes = (d.notes || []).slice(0, 6);
+      updSet('new', '有新版本 v' + (d.remoteName || d.remoteCode) + '（' + (d.sizeText || '') + '）', 'good', '下载并安装', notes);
+    } else if(d.ok){
+      updSet('idle', '已是最新版本 v' + (d.localName || '') , '', '再检查一次');
+    } else {
+      updSet('idle', d.message || '检查失败', 'bad', '重试');
+    }
+    return;
+  }
+
+  if(ev === 'progress'){
+    UPD.pct = d.pct || 0;
+    UPD.phase = 'downloading';
+    UPD.msg = '下载中 ' + UPD.pct + '%';
+    UPD.btn = '下载中…';
+    updPaint();
+    return;
+  }
+
+  if(ev === 'retry'){
+    UPD.phase = 'downloading';
+    UPD.msg = '这个源不通，换一个重试…';
+    updPaint();
+    return;
+  }
+
+  if(ev === 'stage'){
+    updSet('verifying', d.message || '校验中…', '', '校验中…');
+    return;
+  }
+
+  if(ev === 'done'){
+    UPD.pct = 100;
+    updSet('ready', '安装包已就绪' + (d.sizeText ? '（' + d.sizeText + '）' : '') + '，点下面交给系统安装', 'good', '安装');
+    return;
+  }
+
+  if(ev === 'install'){
+    updSet('ready', d.message || '已交给系统安装器', '', '重新安装');
+    return;
+  }
+
+  if(ev === 'need_permission'){
+    updSet('ready', '先去系统设置里允许「安装未知应用」，再回来点安装', 'bad', '重新安装');
+    return;
+  }
+
+  if(ev === 'error'){
+    updSet('idle', d.message || '出错了', 'bad', '重试');
+    return;
+  }
+};
+
 function setBar(title, dateObj, sub){
   const t = document.getElementById('barTitle');
   const dt2 = document.getElementById('barDate');
@@ -2499,7 +2666,7 @@ function render(){
   const el = document.getElementById('view');
   if(v === 'week') el.innerHTML = viewWeek();
   else if(v === 'log') el.innerHTML = viewLog();
-  else if(v === 'set') el.innerHTML = viewSet();
+  else if(v === 'set'){ el.innerHTML = viewSet(); updPaint(); }
   else el.innerHTML = viewToday();
   document.querySelectorAll('nav button').forEach(b => {
     b.classList.toggle('on', b.getAttribute('data-tab') === v);
