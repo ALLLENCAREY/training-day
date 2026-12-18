@@ -282,6 +282,65 @@ nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;st
 .sw.on{transform:scale(1.05)}
 .sw.on::after{opacity:1;transform:scale(1)}
 .sw:active{transform:scale(.9)}
+
+/* ========== 记录页：日期选择 + 月历 ========== */
+.planopt{display:flex;align-items:center;gap:9px;margin:10px 2px 2px;font-size:12.5px;
+  color:var(--on-surface-var);cursor:pointer;user-select:none;-webkit-user-select:none}
+.planopt input{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;
+  border-radius:6px;border:1.5px solid var(--outline);background:var(--surface-1);
+  position:relative;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.planopt input:checked{background:var(--primary);border-color:var(--primary)}
+.planopt input:checked::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;
+  border:2px solid var(--on-primary);border-top:0;border-left:0;transform:rotate(42deg)}
+.planopt span{line-height:1.35}
+
+.datesel{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-bottom:12px;cursor:pointer;
+  transition:transform .16s ease,background .25s ease}
+.datesel:active{transform:scale(.986)}
+.datesel .dicon{width:22px;height:22px;flex:none;color:var(--primary)}
+.datesel .dtxt{flex:1;min-width:0}
+.datesel .dtxt b{display:block;font-size:15px;font-weight:650;color:var(--on-surface);
+  letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.datesel .dtxt em{display:block;font-style:normal;font-size:12px;color:var(--on-surface-var2);margin-top:3px}
+.datesel .dgo{display:flex;align-items:center;gap:2px;font-size:12.5px;font-weight:600;color:var(--on-surface-var);flex:none}
+.datesel .dgo svg{width:14px;height:14px}
+
+.calmask{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,0);transition:background .2s ease}
+.calmask.in{background:rgba(0,0,0,.46)}
+.cal{width:100%;max-width:560px;background:var(--surface);border-radius:24px 24px 0 0;
+  border-top:1px solid var(--outline);box-shadow:0 -12px 44px rgba(0,0,0,.32);
+  padding:18px 18px calc(16px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .26s cubic-bezier(.22,.9,.24,1)}
+.calmask.in .cal{transform:translateY(0)}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.calhead b{font-size:16px;font-weight:700;color:var(--on-surface);font-variant-numeric:tabular-nums}
+.calnav{width:34px;height:34px;border:0;border-radius:12px;background:var(--surface-1);
+  color:var(--on-surface-var);font-size:18px;line-height:1;cursor:pointer}
+.calnav:active{background:var(--surface-2)}
+.caldow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.caldow span{text-align:center;font-size:11.5px;font-weight:600;color:var(--on-surface-var2)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cd{position:relative;aspect-ratio:1/1;border:0;background:transparent;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:14px;font-weight:600;color:var(--on-surface);font-variant-numeric:tabular-nums;
+  transition:background .16s ease,color .16s ease}
+.cd:active{background:var(--surface-2)}
+.cd.out{color:var(--on-surface-var2);opacity:.42}
+.cd.rest{color:var(--on-surface-var)}
+.cd.today{box-shadow:inset 0 0 0 1.5px var(--primary);color:var(--primary)}
+.cd.full{background:var(--primary-container);color:var(--on-primary-container)}
+.cd.sel,.cd.sel.full{background:var(--primary);color:var(--on-primary);box-shadow:none}
+.cd i{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:4px;height:4px;
+  border-radius:50%;background:var(--primary);display:block}
+.cd i.on{background:currentColor;opacity:.85}
+.cd.sel i{background:var(--on-primary)}
+.calfoot{display:flex;gap:10px;margin-top:14px}
+.calfoot .btn{flex:1;justify-content:center}
+
+/* ========== 设置页卡片标题（说明文字删掉后单独当分节标题用） ========== */
+html .card > .row .lb{font-size:19px!important;font-weight:700!important;letter-spacing:.005em;line-height:1.25}
+html .card > .row:first-child{padding-top:2px}
 </style>
 
 
@@ -883,6 +942,12 @@ function _dowOf(mark){
 /* 组次：4组×8次 / 3组12次 / 3×10 / 3-4组 / AMRAP */
 function _planSets(frag){
   var m;
+  /* 2×每侧8-10 / 3×单侧12 / 4×每边10-12次 */
+  if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*[×xX*]\s*(每[侧边只腿臂]|单[侧边])\s*(\d+(?:\s*[-~]\s*\d+)?)\s*(次|秒|s|reps?)?/)))
+    return { sets:m[1], reps:m[3], per:m[2], unit:(/秒|^s$/i.test(m[4] || '') ? '秒' : '次'), i:m.index, len:m[0].length };
+  /* 2×20-30秒 / 3×45秒（平板支撑这类计时动作） */
+  if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*[×xX*]\s*(\d+(?:\s*[-~]\s*\d+)?)\s*(秒钟|秒|分钟|min|s)(?![a-z])/i)))
+    return { sets:m[1], reps:m[2], unit:(/分|min/i.test(m[3]) ? '分钟' : '秒'), i:m.index, len:m[0].length };
   if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*组\s*[×xX*]\s*(\d+(?:\s*[-~]\s*\d+)?)\s*次?/)))
     return {sets:m[1], reps:m[2], i:m.index, len:m[0].length};
   if((m = frag.match(/(\d+(?:\s*[-~]\s*\d+)?)\s*组\s*(\d+(?:\s*[-~]\s*\d+)?)\s*次/)))
@@ -899,7 +964,12 @@ function _planSText(d){
   if(!d) return '';
   if(d.sets === 'AMRAP') return 'AMRAP';
   var sets = String(d.sets).replace(/\s+/g,'');
-  if(d.reps) return sets + ' 组 × ' + String(d.reps).replace(/\s+/g,'') + ' 次';
+  var unit = d.unit || '次';
+  if(d.reps){
+    var reps = String(d.reps).replace(/\s+/g,'');
+    if(d.per) return sets + ' 组 × ' + d.per + ' ' + reps + ' ' + unit;
+    return sets + ' 组 × ' + reps + ' ' + unit;
+  }
   return sets + ' 组';
 }
 /* 组间休息：120秒 / 90-150 秒 / 2.5~3 分钟 */
@@ -923,7 +993,9 @@ function _planRestClauses(str){
 function _planBlock(body){
   var b = _planNorm(body).replace(/^[\s：:、,，.。\-]+/,'').trim();
   if(!b) return {empty:true};
-  if(/^(休息|恢复|休整|停练|空闲|rest|off)/i.test(b)) return {isRest:true};
+  if(/^(休息|恢复|休整|停练|空闲|rest|off)/i.test(b) && b.replace(/\s/g,'').length <= 14) return {isRest:true};
+  /* 单行写的「休息日 xxx」是叙述，不是动作清单；多行才按具体安排解析 */
+  if(/^(休息|恢复|休整|停练|空闲|rest|off)/i.test(b) && b.indexOf('\n') < 0) return {isRest:true};
 
   var lines = b.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
   /* 动作名和组次分两行写（很多 AI 生成的计划都这样）：合并成一行再认 */
@@ -940,6 +1012,12 @@ function _planBlock(body){
   });
   lines = joined;
   var head = lines.shift() || '';
+  /* 没有标题、直接以动作开头（例如只粘贴了「卧推 4×8」这一行）：首行退回当动作 */
+  var _hs = _planSets(head);
+  if(_hs && !/(日|天)/.test(_planName(head.slice(0, _hs.i)))){
+    lines.unshift(head);
+    head = '';
+  }
   var sub = '';
   var pm = head.match(/[（(]([^）)]{1,60})[）)]/);
   if(pm){ sub = pm[1].trim(); head = head.replace(pm[0], ' '); }
@@ -965,14 +1043,15 @@ function _planBlock(body){
     tail = head.slice(sm.i);
   }
   var name = _planName(nameRaw);
+  var nameTail = '';
   var dm = name.match(/^(.{1,14}?[日天])/);
-  if(dm && dm[1].length < name.length && !/^(每|今|明|昨|当)/.test(name)) name = dm[1];
+  if(dm && dm[1].length < name.length && !/^(每|今|明|昨|当)/.test(name)){ nameTail = name.slice(dm[1].length); name = dm[1]; }
   if(name.length > 20) name = name.slice(0,20).trim();
-  if(!_planNameOK(name)) name = '训练日';
+  if(!_planNameOK(name) && !/^[\u80f8\u80cc\u817f\u80a9\u81c0\u81c2\u8179\u8170]$/.test(name)) name = '训练日';
   sub = _planName(sub);
 
   var frags = [];
-  (tail ? [tail] : []).concat(lines).forEach(function(chunk){
+  (tail ? [tail] : []).concat(nameTail ? [nameTail] : []).concat(lines).forEach(function(chunk){
     chunk.split(/[\n，,；;。]+/).forEach(function(seg){
       seg.replace(/(^|[\s，,])(\d{1,2})\s*[.、)）](?!\d)\s*/g, '$1|')
          .split('|')
@@ -993,8 +1072,26 @@ function _planBlock(body){
         .replace(/[·\-—,，:：]+/g,' ')
         .trim();
       after = _planName(after).replace(/^[（(]\s*/,'').replace(/\s*[）)]$/,'').trim();
-      ex.push({ n:nm, s:_planSText(d), r:_planRest(f), t:after });
+      /* 组次后面那段里的时长才算组间休息；「平板支撑 2×20-30秒」的秒数是训练时长，不是休息 */
+      var restTxt = _planRest(f.slice(d.i + d.len));
+      if(!restTxt && d.unit !== '秒') restTxt = _planRest(f);
+      ex.push({ n:nm, s:_planSText(d), r:restTxt, t:after });
       return;
+    }
+    /* 「有氧30分钟」「拉伸10分钟」：只写时长、没有组次的条目也留成一条动作 */
+    if(!/(组|次|reps?)/i.test(f) && !PURPOSE_WORDS.test(f) && !/[、，]/.test(f) && !/(休息|组间|间歇|复合|孤立|热身|总计|合计|时长|建议|注意|强度|频率)/.test(f)){
+      var durm = f.match(/^(.{2,16}?)\s*(\d+(?:\.\d+)?(?:\s*[-~]\s*\d+(?:\.\d+)?)?)\s*(分钟|min|秒钟|秒)(?![a-z])/i);
+      if(durm){
+        var durn = _planName(durm[1]);
+        if(_planNameOK(durn)){
+          ex.push({
+            n:durn,
+            s:String(durm[2]).replace(/\s+/g,'') + ' ' + (/分|min/i.test(durm[3]) ? '分钟' : '秒'),
+            r:'', t:''
+          });
+          return;
+        }
+      }
     }
     // 「复合动作 2～3 分钟，孤立动作 60～90 秒」：不管被切成几段都拼进当日休息说明
     if(/(复合|孤立)/.test(f) && /(分钟|秒|min)/i.test(f)){
@@ -1013,14 +1110,20 @@ function _planBlock(body){
     if(META_WORDS.test(f) && /(分钟|秒|min|s\b)/i.test(f)) return;
     if(PURPOSE_WORDS.test(f)) return;
     if(/^(目的|目标|说明|备注|注意|提示|频率|强度|建议|时长|安排)/.test(f)) return;
-    if(ex.length && f.length <= 40){
+    /* 只有像「动作提示」的行才并进上一条的备注（肩胛收紧、下放慢一点这类） */
+    if(ex.length && f.length <= 40 && /(保持|注意|收紧|感受|控制|节奏|呼吸|顶峰|力竭|别|不要|尽量|下放|起身|慢|快|停)/.test(f)){
       ex[ex.length - 1].t = ex[ex.length - 1].t ? ex[ex.length - 1].t + '，' + f : f;
       return;
     }
-    if(f.length <= 12 && !/[0-9]/.test(f)){
-      var lone = _planName(f);
-      if(_planNameOK(lone)) ex.push({ n:lone, s:'', r:'', t:'' });
-    }
+    if(/(复合|孤立)/.test(f) && /(分钟|秒|min)/i.test(f)) return;   // 组间说明不要当动作
+    /* 兜底：上面所有规则都没命中，也当一条动作留下，宁可多一条也不吞掉用户写的行 */
+    if(!/[A-Za-z\u4e00-\u9fa5]/.test(f)) return;          // 纯数字行（重量列表之类）不要
+    var lone = _planName(f);
+    if(!_planNameOK(lone)) return;
+    var sd = _planSets(f);
+    var ln2 = sd ? _planName(f.slice(0, sd.i)) : lone;
+    if(!_planNameOK(ln2)) ln2 = lone;
+    ex.push({ n:ln2.slice(0,24), s: sd ? _planSText(sd) : '', r:'', t: sd ? _planName(f.slice(sd.i + sd.len)) : '' });
   });
 
   // 纯符号 / 空行混进来的假动作直接丢掉
@@ -1362,7 +1465,7 @@ if(cleanedOnBoot || filledOnBoot) applyPlan(state.plan);
 function save(){
   writeStore(JSON.stringify({
     days:state.days, hour:state.hour, minute:state.minute, theme:state.theme, skin:state.skin, accent:state.accent, log:state.log,
-    plan:state.plan, planBackup:state.planBackup
+    plan:state.plan, planBackup:state.planBackup, planReplace:!!state.planReplace
   }));
   syncNative();
 }
@@ -1464,10 +1567,17 @@ function setSkin(v){
   state.skin = v;
   save(); applyTheme(); render();
 }
+function systemTheme(){
+  if(!window.matchMedia) return 'dark';
+  try{
+    if(window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+    if(window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+  }catch(e){}
+  return 'dark';
+}
 function resolvedTheme(){
-  if(state.theme === 'light') return 'light';
-  if(state.theme === 'dark') return 'dark';
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  if(state.theme === 'light' || state.theme === 'dark') return state.theme;
+  return systemTheme();
 }
 function applyTheme(){
   const t = resolvedTheme();
@@ -1488,11 +1598,19 @@ function setTheme(v){
   state.theme = v; save(); applyTheme(); render();
 }
 if(window.matchMedia){
-  const mq = window.matchMedia('(prefers-color-scheme: light)');
-  const onChange = () => { if(state.theme === 'auto'){ applyTheme(); } };
-  if(mq.addEventListener) mq.addEventListener('change', onChange);
-  else if(mq.addListener) mq.addListener(onChange);
+  ['(prefers-color-scheme: dark)','(prefers-color-scheme: light)'].forEach(function(q){
+    var mq = window.matchMedia(q);
+    var onChange = function(){ if(state.theme === 'auto'){ applyTheme(); } };
+    if(mq.addEventListener) mq.addEventListener('change', onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  });
 }
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && state.theme === 'auto') applyTheme();
+});
+window.addEventListener('pageshow', function(){
+  if(state.theme === 'auto') applyTheme();
+});
 
 /* =========================================================
    工具
@@ -1774,7 +1892,7 @@ function viewLog(){
       const n = logOf(k).length;
       const denom = (p && p.ex.length) ? p.ex.length : n;
       const ok = p && denom > 0 && n >= denom;
-      rows += `<div class="logrow">
+      rows += `<div class="logrow" onclick="pick('${k}')" style="cursor:pointer">
         <div>${pad(d.getMonth()+1)}月${pad(d.getDate())}日 <span style="color:var(--on-surface-var2);font-size:12px">${DOW[d.getDay()]}</span></div>
         <em style="color:${ok?'var(--primary)':'var(--on-surface-var)'}">${p ? p.name : '—'} ${n}/${denom}${ok?' ✓':''}</em>
       </div>`;
@@ -1783,6 +1901,7 @@ function viewLog(){
 
   setBar('累计 <span data-num="' + total + '" data-k="total">' + total + '</span> 次', null, '');
   return `
+    ${dateBar()}
     <div class="grid2">
       <div class="mini"><em>本月</em><b><span data-num="${month}" data-k="month">${month}</span><i>次</i></b></div>
       <div class="mini"><em>连续</em><b><span data-num="${streak}" data-k="streak">${streak}</span><i>次</i></b></div>
@@ -1795,6 +1914,132 @@ function viewLog(){
 /* =========================================================
    设置
    ========================================================= */
+/* =========================================================
+   记录页：日期选择（点开月历，选一天跳到那天打卡）
+   ========================================================= */
+function selDate(){ return state.sel ? parseKey(state.sel) : today(); }
+
+function dateBar(){
+  const d = selDate();
+  const k = dkey(d);
+  const isT = k === dkey(today());
+  const n = logOf(k).length;
+  const p = planFor(d.getDay());
+  const denom = (p && p.ex.length) ? p.ex.length : 0;
+  const full = denom > 0 && n >= denom;
+  const tail = [];
+  if(isT) tail.push('今天');
+  if(p) tail.push(full ? '已完成 ' + n + '/' + denom : (n ? '已练 ' + n + '/' + denom : '未开始'));
+  else tail.push('恢复日');
+  return `<div class="card datesel" onclick="openCal()">
+    <svg class="dicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4.5"/><path d="M3 10.5h18M8 2.8v3.8M16 2.8v3.8"/><path d="M8.4 15.2h7.2"/></svg>
+    <div class="dtxt">
+      <b>${d.getFullYear()}年${pad(d.getMonth()+1)}月${pad(d.getDate())}日</b>
+      <em>${DOW[d.getDay()]}${tail.length ? ' · ' + tail.join(' · ') : ''}</em>
+    </div>
+    <span class="dgo">选择<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9.5 6l6 6-6 6"/></svg></span>
+  </div>`;
+}
+
+let calY = 0, calM = 0;
+
+function openCal(){
+  if(document.getElementById('calMask')) return;
+  const d = selDate();
+  calY = d.getFullYear();
+  calM = d.getMonth();
+  const mask = document.createElement('div');
+  mask.id = 'calMask';
+  mask.className = 'calmask';
+  mask.innerHTML = `<div class="cal">
+    <div class="calhead">
+      <button class="calnav" onclick="calShift(-1)">‹</button>
+      <b id="calTitle"></b>
+      <button class="calnav" onclick="calShift(1)">›</button>
+    </div>
+    <div class="caldow"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div class="calgrid" id="calGrid"></div>
+    <div class="calfoot">
+      <button class="btn tonal" onclick="calToday()">回到今天</button>
+      <button class="btn" onclick="closeCal()">关闭</button>
+    </div>
+  </div>`;
+  mask.addEventListener('click', function(e){ if(e.target === mask) closeCal(); });
+  document.body.appendChild(mask);
+  requestAnimationFrame(function(){ mask.classList.add('in'); });
+  drawCal();
+}
+
+function closeCal(){
+  const m = document.getElementById('calMask');
+  if(!m) return;
+  m.classList.remove('in');
+  setTimeout(function(){ if(m.parentNode) m.parentNode.removeChild(m); }, 200);
+}
+
+function calShift(n){
+  calM += n;
+  if(calM < 0){ calM = 11; calY--; }
+  if(calM > 11){ calM = 0; calY++; }
+  drawCal();
+}
+
+function drawCal(){
+  const title = document.getElementById('calTitle');
+  if(!title) return;
+  title.textContent = calY + '年' + (calM + 1) + '月';
+  const first = new Date(calY, calM, 1);
+  const start = first.getDay();
+  const days = new Date(calY, calM + 1, 0).getDate();
+  const prevDays = new Date(calY, calM, 0).getDate();
+  const cur = state.sel || dkey(today());
+  const tkey = dkey(today());
+  const cells = [];
+  for(let i = 0; i < start; i++){
+    cells.push({ d: new Date(calY, calM - 1, prevDays - start + 1 + i), out: true });
+  }
+  for(let i = 1; i <= days; i++){
+    cells.push({ d: new Date(calY, calM, i), out: false });
+  }
+  let guard = 0;
+  while(cells.length % 7 !== 0 && guard++ < 7){
+    cells.push({ d: new Date(calY, calM + 1, cells.length - start - days + 1), out: true });
+  }
+  const grid = document.getElementById('calGrid');
+  if(!grid) return;
+  grid.innerHTML = cells.map(function(c){
+    const k = dkey(c.d);
+    const dow = c.d.getDay();
+    const p = planFor(dow);
+    const n = logOf(k).length;
+    const denom = (p && p.ex.length) ? p.ex.length : 0;
+    const full = denom > 0 && n >= denom;
+    const cls = ['cd'];
+    if(c.out) cls.push('out');
+    if(k === tkey) cls.push('today');
+    if(k === cur) cls.push('sel');
+    if(!p) cls.push('rest');
+    if(full) cls.push('full');
+    return '<button class="' + cls.join(' ') + '" onclick="calPick(\'' + k + '\')">'
+      + '<span>' + c.d.getDate() + '</span>'
+      + (n ? '<i class="' + (full ? 'on' : '') + '"></i>' : '')
+      + '</button>';
+  }).join('');
+}
+
+function calPick(k){
+  closeCal();
+  pick(k);
+}
+
+function calToday(){
+  closeCal();
+  state.sel = null;
+  state.view = 'today';
+  state.batch = 'idle';
+  render();
+}
+
 function viewSet(){
   const themeSeg = `
     <div class="seg">
@@ -1814,22 +2059,22 @@ function viewSet(){
       <div class="row" style="border-bottom:0;padding-bottom:4px">
         <div>
           <div class="lb">训练日通知</div>
-          <div class="hint">到点由系统通知弹出，标题和动作清单都会带上；改训练日或时间会自动重新排期。</div>
+          
         </div>
       </div>
       <button class="btn pri full" onclick="NativePermission()">检查 / 开启通知权限</button>
-      <div class="note">如果被系统拦截：设置 → 应用 → 训练日 → 通知 允许，并把电池优化设为「不限制」。</div>
+      
     </div>` : `
     <div class="card">
       <div class="row">
         <div>
           <div class="lb">提醒时间</div>
-          <div class="hint">生成到日历里的时间，到点由手机自己弹。</div>
+          
         </div>
         <input type="time" value="${pad(state.hour)}:${pad(state.minute)}" onchange="setTime(this.value)">
       </div>
       <button class="btn pri full" onclick="downloadICS()">生成训练日提醒（加到日历）</button>
-      <div class="note"><b>网页版：</b>网页在后台没法准时弹通知，所以用系统日历兜底。装安卓包就是真正的 App 通知。</div>
+      
     </div>`;
 
   setBar('设置', null, '<span data-num="' + state.days.length + '" data-k="nTrain">' + state.days.length + '</span> 练 <span data-num="' + (7-state.days.length) + '" data-k="nRest">' + (7-state.days.length) + '</span> 休');
@@ -1838,23 +2083,24 @@ function viewSet(){
       <div class="row" style="border-bottom:0;padding-bottom:0">
         <div>
           <div class="lb">导入计划</div>
-          <div class="hint">把训练计划整段粘进来，自动拆成「周几练什么、每个动作几组几次」，直接替换现在的计划。只写了部位没写动作的，会按部位自动补一份动作清单。</div>
+          
         </div>
       </div>
       <textarea id="planPaste" class="paste" placeholder="例如：&#10;Day 1 推日&#10;卧推 4组×8次 组间休息 120秒&#10;上斜哑铃卧推 3×10&#10;Day 2 休息">${escHtml(state.planDraft)}</textarea>
       <button class="btn pri full" onclick="importPlanText()">识别并写入</button>
+      <label class="planopt"><input type="checkbox" ${state.planReplace ? 'checked' : ''} onchange="state.planReplace=this.checked;save()"><span>整周替换：这次没写到的日子一起清掉</span></label>
       <button class="btn tonal full" style="margin-top:8px" onclick="fillMissing()">按部位补动作</button>
       ${state.planBackup ? '<button class="textbtn" style="margin-top:8px" onclick="undoImport()">撤销上次导入</button>' : ''}
       <div id="planMsg" class="note ${state.planMsg ? state.planMsg.t : ''}">${state.planMsg ? state.planMsg.text : ''}</div>
-      <div class="note">${semReady() ? '本地模型现在已加载，认不准的动作名会自动对齐到动作库；导入完 10 秒没用会自动卸载。' : (semBridge() ? '本地模型平时不加载：只在点「识别并写入」时临时启动，导入完 10 秒没再用就自动卸载，不占内存也不耗电。' : '网页版只有规则识别；装 App 后会用本地模型二次校正。')}</div>
-      <div class="note">粘贴后会直接覆盖当前计划，写错了点「撤销上次导入」就回到导入前。</div>
+      
+      
     </div>
 
     <div class="card">
       <div class="row" style="border-bottom:0;padding-bottom:0">
         <div>
           <div class="lb">主题</div>
-          <div class="hint">Google 是 Material 风格，APPLE 是液态玻璃风格。</div>
+          
         </div>
       </div>
       ${skinSeg}
@@ -1864,7 +2110,7 @@ function viewSet(){
       <div class="row" style="border-bottom:0;padding-bottom:0">
         <div>
           <div class="lb">外观</div>
-          <div class="hint">跟随系统会随手机的深色模式自动切换。</div>
+          
         </div>
       </div>
       ${themeSeg}
@@ -1874,7 +2120,7 @@ function viewSet(){
       <div class="row" style="border-bottom:0;padding-bottom:0">
         <div>
           <div class="lb">配色</div>
-          <div class="hint">高奢品牌 8 色，选一个整套界面跟着换。</div>
+          
         </div>
       </div>
       <div class="swatches">
@@ -1885,20 +2131,14 @@ function viewSet(){
     ${NATIVE ? `
     <div class="card">
       <div class="row">
-        <div><div class="lb">提醒时间</div><div class="hint">每天几点弹通知</div></div>
+        <div><div class="lb">提醒时间</div></div>
         <input type="time" value="${pad(state.hour)}:${pad(state.minute)}" onchange="setTime(this.value)">
       </div>
     </div>` : ''}
 
     ${nativeCard}
 
-    <div class="card">
-      <div class="row">
-        <div><div class="lb">清空打卡记录</div><div class="hint">计划和设置保留，只删记录。</div></div>
-        <button class="btn" onclick="resetLog()">清空</button>
-      </div>
-    </div>
-    <div class="note" style="text-align:center;margin-top:22px">数据只存在这台设备上，不上传、不需要联网。</div>
+    
   `;
 }
 
@@ -2007,13 +2247,19 @@ function importPlanText(){
   }
   importApply(r);
 }
+/* 当前计划是否还是出厂默认（没被导入过） */
+function planIsDefault(){
+  try{ return JSON.stringify(state.plan) === JSON.stringify(defaultPlan()); }catch(e){ return false; }
+}
 function importApply(r){
   state.planBackup = JSON.parse(JSON.stringify(state.plan));
   // 计划里只写了部位、没写动作的日子：按部位补出可以直接打勾的动作
   const added = fillPlan(r.days);
   // 规则没认准的动作名：交给包里的本地小模型对齐到动作库
   const fixed = semanticFix(r.days);
-  const plan = {};
+  // 默认只改这次写到的日子；勾了「整周替换」、或者当前还是出厂默认计划，才整周重写
+  const replaceAll = !!state.planReplace || planIsDefault();
+  const plan = replaceAll ? {} : Object.assign({}, state.plan);
   r.days.forEach(function(d){
     plan[d.dow] = {
       name: d.name, sub: d.sub || '', dur: d.dur || '', warm: d.warm || '', cool: d.cool || '',
@@ -2021,18 +2267,26 @@ function importApply(r){
       ex: d.ex.map(function(e){ return { n:e.n, s:e.s || '', r:e.r || '', t:e.t || '' }; })
     };
   });
+  if(!replaceAll){
+    // 这次明确写了「休息」的日子，从计划里摘掉
+    r.rest.forEach(function(dow){ delete plan[dow]; });
+  }
   state.plan = plan;
   applyPlan(state.plan);
   syncDaysFromPlan();
   state.sel = null; state.batch = 'idle';
   state.planDraft = '';
-  const head = '已写入 ' + state.days.length + ' 练 / ' + (7 - state.days.length) + ' 休';
+  const head = replaceAll
+    ? '已写入 ' + state.days.length + ' 练 / ' + (7 - state.days.length) + ' 休'
+    : '已更新 ' + r.days.map(function(d){ return DOW[d.dow]; }).join('、')
+      + (r.rest.length ? '（' + r.rest.map(function(d){ return DOW[d] + '设为休息'; }).join('、') + '）' : '')
+      + '，其余 ' + (7 - r.days.length - r.rest.length) + ' 天保持原样';
   const extra = [];
   if(added > 0) extra.push('计划里没写具体动作，已按部位补了 ' + added + ' 个动作');
   if(fixed > 0) extra.push('本地模型对齐了 ' + fixed + ' 个动作名');
   state.planMsg = extra.length
     ? { t:'ok', text: head + '。' + extra.join('，') + '，可以直接打勾。' }
-    : { t:'ok', text: head + '，共 ' + r.stats.exercises + ' 个动作。' };
+    : { t:'ok', text: head + (replaceAll ? '，共 ' : '，这次写了 ') + r.stats.exercises + ' 个动作。' };
   save();
   render();
 }

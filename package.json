@@ -1,6 +1,6 @@
 {
   "name": "training-day",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "单文件健身训练计划 App：今日任务、勾选打卡、粘贴导入、本地存储",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
