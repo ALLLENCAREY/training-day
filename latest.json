@@ -1,45 +1,44 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.1",
-  "size": 33260415,
-  "sha256": "0b604ac8ba31eaa18338a915aa494e58b782541d4372be55a8fae263a32c4592",
-  "tag": "v1.4.1",
-  "asset": "training-day-1.4.1.apk",
+  "versionCode": 8,
+  "versionName": "1.4.2",
+  "size": 33264511,
+  "sha256": "5337d08bc2c054e49595c6c92db66ff6ebf795db224c01dfba841ca969791311",
+  "tag": "v1.4.2",
+  "asset": "training-day-1.4.2.apk",
   "mirrors": [
-    "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/training-day-1.4.1.apk",
-    "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/training-day-1.4.1.apk",
-    "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/training-day-1.4.1.apk"
+    "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/training-day-1.4.2.apk",
+    "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/training-day-1.4.2.apk",
+    "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/training-day-1.4.2.apk"
   ],
   "patches": [
     {
-      "from": 6,
-      "to": 7,
-      "asset": "patch-6-7.bin",
-      "size": 98761,
-      "sha256": "e2af5a4f037fbf491413b79a3b1739ae08675101c881475764260a4d6e6c60f7",
+      "from": 7,
+      "to": 8,
+      "asset": "patch-7-8.bin",
+      "size": 13774,
+      "sha256": "08852d46a7a17e2c7b783c6ea0dbf1d3318bdc7d48335463e2ca6c05c106fb25",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/patch-6-7.bin",
-        "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/patch-6-7.bin",
-        "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/patch-6-7.bin"
+        "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/patch-7-8.bin",
+        "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/patch-7-8.bin",
+        "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/patch-7-8.bin"
       ]
     },
     {
-      "from": 5,
-      "to": 7,
-      "asset": "patch-5-7.bin",
-      "size": 124837,
-      "sha256": "be577726559c31610a3d03f6913a56c2a3d6db4765c4890e16d002a8e4daced8",
+      "from": 6,
+      "to": 8,
+      "asset": "patch-6-8.bin",
+      "size": 106751,
+      "sha256": "f367a894415f5101e0c9d7f01a6fec7e632a7db7bbc20c94cb489da4c1f41b31",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/patch-5-7.bin",
-        "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/patch-5-7.bin",
-        "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.1/patch-5-7.bin"
+        "https://gh-proxy.com/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/patch-6-8.bin",
+        "https://ghfile.geekertao.top/https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/patch-6-8.bin",
+        "https://github.com/ALLLENCAREY/training-day/releases/download/v1.4.2/patch-6-8.bin"
       ]
     }
   ],
   "notes": [
-    "后台下载：点一下就能退出应用，下载和补丁合成都在后台跑，锁屏也不断",
-    "进度挂在通知栏：显示百分比和实时速度，通知栏可一键取消",
-    "断点续传：网络断了、某个源不通，已下的部分保留，换源接着下，不用从头再来",
-    "补丁覆盖到 1.3.1：1.3.1 和 1.4.0 升级都只要 96~122 KB"
+    "新图标：几何 TD 字标 + 红色句点，米白底深墨字，去掉哑铃、进度环和旧圆角",
+    "和 Pro 版是一对：Pro 深墨底米色字，开源版反过来，两个都装也分得清",
+    "版本 1.4.2（versionCode 8），从 1.4.1 升级 13.5 KB，从 1.4.0 升级 104 KB"
   ]
 }
