@@ -2,6 +2,7 @@ package xyz.huangzhihui.trainingday;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -94,6 +95,11 @@ public class Updater {
                     o.put("remoteName", m.optString("versionName", ""));
                     o.put("size", size);
                     o.put("sizeText", UpdateCore.humanSize(size));
+                    PatchInfo pi = UpdateCore.isNewer(remote, local)
+                            ? PatchInfo.findFor(m, local) : null;
+                    o.put("patchAvailable", pi != null);
+                    o.put("patchSize", pi == null ? 0 : pi.size);
+                    o.put("patchSizeText", pi == null ? "" : UpdateCore.humanSize(pi.size));
                     JSONArray notes = m.optJSONArray("notes");
                     o.put("notes", notes == null ? new JSONArray() : notes);
                     emit(cb, o.toString());
@@ -129,28 +135,42 @@ public class Updater {
                     }
                     String name = safeName(m.optString("asset", "update.apk"));
                     f = new File(updateDir(), name);
-                    String lastErr = null;
-                    for (String u : urls) {
-                        try {
-                            downloadTo(u, f, m.optLong("size", 0), cb);
-                            lastErr = null;
-                            break;
-                        } catch (Throwable e) {
-                            lastErr = shortMsg(e);
-                            Log.w(TAG, "mirror failed: " + u, e);
-                            emit(cb, progress(-1, 0, m.optLong("size", 0), "换一个源重试"));
+
+                    // 1) 先试差分补丁：一百多 KB 下完就地合成
+                    boolean good = false;
+                    PatchInfo pi = PatchInfo.findFor(m, versionCode());
+                    if (pi != null) good = tryPatch(m, pi, f, cb);
+                    if (!good) deleteQuietly(f);
+
+                    // 2) 再走整包：每个源下完立刻校验，对不上就换下一个
+                    //    （Gitee 附件没跟上版本时，旧包 sha256 会不符，这里必须能自动跳过）
+                    if (!good) {
+                        String lastErr = null;
+                        for (String u : urls) {
+                            try {
+                                downloadTo(u, f, m.optLong("size", 0), cb);
+                                emit(cb, stage("verifying", "正在校验安装包"));
+                                String why = verify(f, m);
+                                if (why == null) {
+                                    good = true;
+                                    lastErr = null;
+                                    break;
+                                }
+                                lastErr = why;
+                                Log.w(TAG, "mirror content rejected: " + u + " / " + why);
+                                deleteQuietly(f);
+                                emit(cb, progress(-1, 0, m.optLong("size", 0), "这个源不对，换下一个"));
+                            } catch (Throwable e) {
+                                lastErr = shortMsg(e);
+                                Log.w(TAG, "mirror failed: " + u, e);
+                                deleteQuietly(f);
+                                emit(cb, progress(-1, 0, m.optLong("size", 0), "换一个源重试"));
+                            }
                         }
-                    }
-                    if (lastErr != null) {
-                        emit(cb, err("net", "所有下载源都失败了：" + lastErr));
-                        return;
-                    }
-                    emit(cb, stage("verifying", "正在校验安装包"));
-                    String why = verify(f, m);
-                    if (why != null) {
-                        deleteQuietly(f);
-                        emit(cb, err("verify", "安装包校验没通过：" + why));
-                        return;
+                        if (!good) {
+                            emit(cb, err("net", "所有下载源都失败了：" + (lastErr == null ? "" : lastErr)));
+                            return;
+                        }
                     }
                     pending = f;
                     JSONObject o = new JSONObject();
@@ -268,6 +288,79 @@ public class Updater {
             }
         }
         return out;
+    }
+
+    // =====================  差分补丁  =====================
+
+    /**
+     * 先试补丁：拿本机已装的 APK 当旧包，下载一百多 KB 的补丁就地合成。
+     * 任何一步不对（没有旧包、补丁哈希不符、合成体积/哈希/签名不符）都返回 false，
+     * 由调用方退回整包下载，用户最多是多等一会儿，不会拿到坏包。
+     */
+    private boolean tryPatch(JSONObject m, PatchInfo pi, File out, Callback cb) {
+        File old = installedApkPath();
+        if (old == null) {
+            Log.w(TAG, "patch: no installed apk");
+            emit(cb, stage("patch_fallback", "找不到本机安装包，改下整包"));
+            return false;
+        }
+        if (pi.mirrors.isEmpty()) {
+            emit(cb, stage("patch_fallback", "补丁没有可用地址，改下整包"));
+            return false;
+        }
+        File bin = new File(updateDir(), pi.asset + ".patch");
+        String last = null;
+        for (String u : pi.mirrors) {
+            try {
+                emit(cb, stage("patch_download", "正在下载补丁 " + UpdateCore.humanSize(pi.size)));
+                downloadTo(u, bin, pi.size, cb);
+                if (!pi.sha256.equalsIgnoreCase(sha256Of(bin))) {
+                    last = "补丁内容不符";
+                    Log.w(TAG, "patch sha mismatch: " + u);
+                    deleteQuietly(bin);
+                    continue;
+                }
+                emit(cb, stage("patch_apply", "正在合成安装包"));
+                PatchApplier.apply(old, bin, out);
+                String why;
+                if (!out.exists() || out.length() != m.optLong("size", 0)) why = "合成体积不对";
+                else if (!m.optString("sha256", "").equalsIgnoreCase(sha256Of(out))) why = "合成结果哈希不对";
+                else why = signatureProblem(out);
+                if (why != null) {
+                    last = why;
+                    Log.w(TAG, "patch output rejected: " + why);
+                    deleteQuietly(out);
+                    continue;
+                }
+                deleteQuietly(bin);
+                Log.i(TAG, "patched " + old.getName() + " -> " + out.getName()
+                        + " (" + UpdateCore.humanSize(out.length()) + ")");
+                return true;
+            } catch (Throwable e) {
+                last = shortMsg(e);
+                Log.w(TAG, "patch failed: " + u, e);
+                deleteQuietly(bin);
+                deleteQuietly(out);
+            }
+        }
+        Log.w(TAG, "patch gave up: " + last);
+        emit(cb, stage("patch_fallback", "补丁没合成成功，改下整包"));
+        return false;
+    }
+
+    /** 已安装 APK 的真实路径，合成补丁时当旧包用。 */
+    private File installedApkPath() {
+        try {
+            ApplicationInfo ai = ctx.getApplicationInfo();
+            String p = ai.sourceDir;
+            if (p != null) {
+                File f = new File(p);
+                if (f.exists()) return f;
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "sourceDir", e);
+        }
+        return null;
     }
 
     // =====================  下载与校验  =====================

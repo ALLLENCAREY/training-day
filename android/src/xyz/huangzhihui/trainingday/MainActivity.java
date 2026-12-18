@@ -6,6 +6,8 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -91,6 +93,19 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "TrainApp");
 
         web.setWebViewClient(new WebViewClient() {
+            /** 每次页面开始/结束时都推一次系统深浅色，避免注入晚于脚本执行 */
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                super.onPageStarted(view, url, icon);
+                syncSystemTheme();
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                syncSystemTheme();
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
@@ -115,6 +130,114 @@ public class MainActivity extends Activity {
 
         setContentView(web);
         web.loadUrl("https://" + HOST + "/");
+        syncSystemTheme();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        barsKnown = false;     // 配置变了，先按系统色摆一次，等页面报告再校正
+        syncSystemTheme();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        syncSystemTheme();
+    }
+
+    // =====================  系统深浅色  =====================
+
+    private boolean barsKnown;
+    private boolean barsDark = true;
+    private int barsBg = 0xFF141009;
+
+    /** 系统当前是否深色。这是唯一权威来源，不依赖 WebView 的媒体查询。 */
+    boolean sysNight() {
+        Configuration c = getResources().getConfiguration();
+        return (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /**
+     * 把系统深浅色推给页面，并顺带把系统栏摆正。
+     *
+     * 网页 sysDark() 优先读 window.__sysDark，这里就是那个注入点。
+     * 为什么必须显式注入：Activity 声明了 configChanges="uiMode"，系统切主题时
+     * Activity 不重建、WebView 也不重载，prefers-color-scheme 会停在启动那一刻的值。
+     */
+    void syncSystemTheme() {
+        final boolean dark = sysNight();
+        ui.post(new Runnable() {
+            public void run() {
+                if (web == null) return;
+                String js = "window.__sysDark=" + (dark ? "true" : "false") + ";"
+                        + "window.__sysDarkStamp=Date.now();"
+                        + "if(window.__onSysTheme){try{window.__onSysTheme();}catch(e){}}";
+                try {
+                    web.evaluateJavascript(js, null);
+                } catch (Throwable e) {
+                    Log.e(TAG, "sync theme failed", e);
+                }
+                if (!barsKnown) {
+                    applyBars(dark, dark ? 0xFF141009 : BG);
+                }
+            }
+        });
+    }
+
+    /** 按页面实际配色设置状态栏 / 导航栏，避免浅色页面顶着一条黑边。 */
+    void applyBars(boolean pageDark, int pageBg) {
+        barsKnown = true;
+        barsDark = pageDark;
+        barsBg = pageBg;
+        try {
+            Window w = getWindow();
+            w.setStatusBarColor(pageBg);
+            w.setNavigationBarColor(pageBg);
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+            if (!pageDark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;          // API 23+
+            if (Build.VERSION.SDK_INT >= 26 && !pageDark) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;                // API 26+
+            }
+            w.getDecorView().setSystemUiVisibility(flags);
+            if (web != null) web.setBackgroundColor(pageBg);
+        } catch (Throwable e) {
+            Log.e(TAG, "applyBars failed", e);
+        }
+    }
+
+    /** 解析网页传来的 css 颜色（rgb()/rgba()/#rrggbb），解析不出或太透明返回 -1。 */
+    static int parseCssColor(String css) {
+        if (css == null) return -1;
+        String s = css.trim().toLowerCase();
+        try {
+            if (s.startsWith("#")) {
+                if (s.length() == 7) return 0xFF000000 | (int) Long.parseLong(s.substring(1), 16);
+                if (s.length() == 9) return (int) Long.parseLong(s.substring(1), 16);
+                return -1;
+            }
+            int open = s.indexOf('(');
+            int close = s.lastIndexOf(')');
+            if (open < 0 || close < open) return -1;
+            String[] parts = s.substring(open + 1, close).split(",");
+            if (parts.length < 3) return -1;
+            int r = Math.round(Float.parseFloat(parts[0].trim()));
+            int g = Math.round(Float.parseFloat(parts[1].trim()));
+            int b = Math.round(Float.parseFloat(parts[2].trim()));
+            int a = 255;
+            if (parts.length >= 4) {
+                float af = Float.parseFloat(parts[3].trim());
+                a = af <= 1f ? Math.round(af * 255f) : Math.round(af);
+            }
+            if (a < 200) return -1;
+            return Color.argb(a, clamp255(r), clamp255(g), clamp255(b));
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private static int clamp255(int v) {
+        return v < 0 ? 0 : (v > 255 ? 255 : v);
     }
 
     // =====================  前端桥  =====================
@@ -135,6 +258,23 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 return false;
             }
+        }
+
+        /** 系统是否深色（原生 Configuration 是唯一权威来源）。 */
+        @JavascriptInterface
+        public String sysIsDark() {
+            return sysNight() ? "1" : "0";
+        }
+
+        /** 网页把最终主题和实际底色报上来，状态栏/导航栏跟着页面走。 */
+        @JavascriptInterface
+        public void applyBars(final boolean pageDark, final String pageBgCss) {
+            final int bg = parseCssColor(pageBgCss);
+            ui.post(new Runnable() {
+                public void run() {
+                    MainActivity.this.applyBars(pageDark, bg < 0 ? (pageDark ? 0xFF141009 : BG) : bg);
+                }
+            });
         }
 
         @JavascriptInterface

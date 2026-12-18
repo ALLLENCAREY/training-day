@@ -236,6 +236,46 @@ input[type=time]{
 .paste::placeholder{color:var(--on-surface-var2,#98a1ad)}
 .note b{color:var(--on-surface)}
 
+/* ================= 手动填写计划 ================= */
+.peBar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 2px 10px}
+.peBar .textbtn{padding:2px 0;color:var(--primary);font-weight:600}
+.peTot{font-size:12px;color:var(--on-surface-var);font-variant-numeric:tabular-nums;white-space:nowrap}
+.peHead{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.peHead .dw{min-width:0}
+.peHead .dw i{display:block;font-style:normal;font-size:16px;font-weight:600;letter-spacing:.02em}
+.peHead .dw em{display:block;font-style:normal;font-size:12px;color:var(--on-surface-var);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peRt{display:flex;align-items:center;gap:8px;flex:none}
+.peTag{font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px;background:var(--surface-2);color:var(--on-surface-var);white-space:nowrap;border:1px solid transparent}
+.peTag.on{background:transparent;border-color:currentColor;color:var(--primary);padding:2px 8px}
+.peArrow{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--on-surface-var2);transition:transform .22s ease}
+.peDay.open .peArrow{transform:rotate(180deg)}
+.peBody{border-top:1px solid var(--outline);margin-top:14px;padding-top:14px}
+.peIn{width:100%;background:var(--surface-2);border:1px solid var(--outline);border-radius:12px;color:var(--on-surface);padding:10px 12px;font:400 14px/1.45 inherit;outline:none;transition:border-color .18s}
+.peIn:focus{border-color:var(--primary)}
+.peIn::placeholder{color:var(--on-surface-var2)}
+.peEx{margin-top:10px;padding:10px;border:1px solid var(--outline);border-radius:14px}
+.peExTop{display:flex;align-items:center;gap:8px}
+.peExTop .peN{flex:1;min-width:0}
+.peDel{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--on-surface-var2);font:400 20px/1 inherit;cursor:pointer;display:grid;place-items:center}
+.peDel:active{background:var(--surface-2)}
+.peExRow{display:flex;gap:8px;margin-top:8px}
+.peExRow .peS{flex:1.25;min-width:0}
+.peExRow .peR{flex:1;min-width:0}
+.peActs{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px}
+.peActs .textbtn{padding:3px 0;color:var(--primary);font-weight:600}
+.peActs .peRest{color:var(--on-surface-var);font-weight:500}
+/* 只给这一层做动效：进页右推、退回左推、展开天卡、返回键入场 */
+@keyframes peIn{from{transform:translate3d(30px,0,0)}to{transform:none}}
+@keyframes peBack{from{transform:translate3d(-22px,0,0)}to{transform:none}}
+#view.pe-in{animation:peIn .26s cubic-bezier(.32,.72,0,1) both}
+#view.pe-back{animation:peBack .24s cubic-bezier(.32,.72,0,1) both}
+@keyframes peOpen{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+.peBody.anim{animation:peOpen .22s cubic-bezier(.22,.61,.36,1) both}
+@keyframes backIn{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:none}}
+#peBack{animation:backIn .24s cubic-bezier(.22,1.1,.36,1) both}
+/* 这 300ms 里关掉毛玻璃，blur 每帧重算会拖掉帧 */
+body.pe-anim *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+
 /* ================= 底部导航 ================= */
 nav{
   position:fixed;left:0;right:0;bottom:0;z-index:20;
@@ -1587,13 +1627,34 @@ function setSkin(v){
   state.skin = v;
   save(); applyTheme(); render();
 }
-function systemTheme(){
-  if(!window.matchMedia) return 'dark';
+/* 系统深色与否：true / false；null = 这个环境完全没给信号 */
+function sysDark(){
+  /* APK 壳注入：window.__sysDark = true/false */
+  if(typeof window.__sysDark === 'boolean') return window.__sysDark;
+  /* 注入晚一拍时直接问原生桥，原生读的是 Configuration.uiMode，最权威 */
   try{
-    if(window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-    if(window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+    const b = window.TrainApp;
+    if(b && typeof b.sysIsDark === 'function'){
+      const v = b.sysIsDark();
+      if(v === '1' || v === 1) return true;
+      if(v === '0' || v === 0) return false;
+    }
   }catch(e){}
-  return 'dark';
+  try{
+    if(!window.matchMedia) return null;
+    const d = window.matchMedia('(prefers-color-scheme: dark)');
+    const l = window.matchMedia('(prefers-color-scheme: light)');
+    if(d.matches) return true;
+    if(l.matches) return false;
+    return null;
+  }catch(e){ return null; }
+}
+function systemTheme(){
+  const d = sysDark();
+  if(d !== null) return d ? 'dark' : 'light';
+  /* 没有信号时按钟点兜底：白天浅色、晚上深色 */
+  const h = new Date().getHours();
+  return (h >= 19 || h < 7) ? 'dark' : 'light';
 }
 function resolvedTheme(){
   if(state.theme === 'light' || state.theme === 'dark') return state.theme;
@@ -1609,6 +1670,22 @@ function applyTheme(){
       ? '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>'
       : '<path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/>';
   }
+  notifyBars();
+}
+/* 把最终解析出的主题告诉原生壳，让它把状态栏/导航栏和 WebView 底色摆成同一个色 */
+function notifyBars(){
+  try{
+    const b = window.TrainApp;
+    if(!b || typeof b.applyBars !== 'function') return;
+    let bg = '';
+    try{
+      bg = getComputedStyle(document.documentElement).backgroundColor || '';
+      if(!bg || bg === 'transparent' || bg.indexOf('rgba(0, 0, 0, 0)') === 0){
+        bg = getComputedStyle(document.body).backgroundColor || '';
+      }
+    }catch(e){}
+    b.applyBars(resolvedTheme() === 'dark', bg);
+  }catch(e){}
 }
 function toggleTheme(){
   state.theme = (resolvedTheme() === 'dark') ? 'light' : 'dark';
@@ -1617,6 +1694,24 @@ function toggleTheme(){
 function setTheme(v){
   state.theme = v; save(); applyTheme(); render();
 }
+let sysDarkCache = sysDark();
+/* 原生切系统主题时会调这里（onConfigurationChanged / onResume / 页面加载完成） */
+window.__onSysTheme = function(){
+  const d = sysDark();
+  if(d !== null) sysDarkCache = d;
+  applyTheme();
+};
+/* 有些 WebView 切主题不派发 media change，这里每秒对一次系统值 */
+setInterval(function(){
+  if(state.theme !== 'auto') return;
+  const d = sysDark();
+  if(d === null || d === sysDarkCache) return;
+  sysDarkCache = d;
+  applyTheme();
+}, 1000);
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && state.theme === 'auto') applyTheme();
+});
 if(window.matchMedia){
   ['(prefers-color-scheme: dark)','(prefers-color-scheme: light)'].forEach(function(q){
     var mq = window.matchMedia(q);
@@ -2123,7 +2218,7 @@ function viewSet(){
       <textarea id="planPaste" class="paste" placeholder="例如：&#10;Day 1 推日&#10;卧推 4组×8次 组间休息 120秒&#10;上斜哑铃卧推 3×10&#10;Day 2 休息">${escHtml(state.planDraft)}</textarea>
       <button class="btn pri full" onclick="importPlanText()">识别并写入</button>
       <label class="planopt"><input type="checkbox" ${state.planReplace ? 'checked' : ''} onchange="state.planReplace=this.checked;save()"><span>整周替换：这次没写到的日子一起清掉</span></label>
-      <button class="btn tonal full" style="margin-top:8px" onclick="fillMissing()">按部位补动作</button>
+      <button class="btn tonal full" style="margin-top:8px" onclick="openPlanEdit()">手动填写计划</button>
       ${state.planBackup ? '<button class="textbtn" style="margin-top:8px" onclick="undoImport()">撤销上次导入</button>' : ''}
       <div id="planMsg" class="note ${state.planMsg ? state.planMsg.t : ''}">${state.planMsg ? state.planMsg.text : ''}</div>
       
@@ -2260,7 +2355,9 @@ window.__upd = function(raw){
   if(ev === 'check'){
     if(d.ok && d.newer){
       const notes = (d.notes || []).slice(0, 6);
-      updSet('new', '有新版本 v' + (d.remoteName || d.remoteCode) + '（' + (d.sizeText || '') + '）', 'good', '下载并安装', notes);
+      const sizeTxt = d.sizeText || '';
+      const patchTxt = (d.patchAvailable && d.patchSizeText) ? '，本次只需 ' + d.patchSizeText : '';
+      updSet('new', '有新版本 v' + (d.remoteName || d.remoteCode) + '（' + sizeTxt + patchTxt + '）', 'good', '下载并安装', notes);
     } else if(d.ok){
       updSet('idle', '已是最新版本 v' + (d.localName || '') , '', '再检查一次');
     } else {
@@ -2286,6 +2383,22 @@ window.__upd = function(raw){
   }
 
   if(ev === 'stage'){
+    if(d.stage === 'patch_download'){
+      UPD.pct = 0;
+      UPD.phase = 'downloading';
+      UPD.msg = d.message || '正在下载补丁…';
+      UPD.btn = '下载中…';
+      updPaint();
+      return;
+    }
+    if(d.stage === 'patch_fallback'){
+      UPD.pct = 0;
+      UPD.phase = 'downloading';
+      UPD.msg = d.message || '补丁没合成成功，改下整包…';
+      UPD.btn = '下载中…';
+      updPaint();
+      return;
+    }
     updSet('verifying', d.message || '校验中…', '', '校验中…');
     return;
   }
@@ -2312,6 +2425,181 @@ window.__upd = function(raw){
   }
 };
 
+/* =========================================================
+   手动填写计划：设置 → 导入计划 → 手动填写（周一 → 周日）
+   只改名字和动作，其它字段沿用原计划
+   ========================================================= */
+let PE = null;      // null = 不在手动页；否则 {dow: {name, ex:[{n,s,r,t}]}}，dow 为 null 表示休息
+let PEOpen = -1;    // 当前展开的 dow
+let peAnimDow = -1; // 刚展开的那天，渲染时播一次展开动画
+let peAnimTimer = 0;
+const PE_ORDER = [1,2,3,4,5,6,0];
+const peAttr = s => escHtml(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+function peBlank(){ return { name:'', ex:[{ n:'', s:'', r:'', t:'' }] }; }
+function peCount(){
+  let n = 0, days = 0;
+  PE_ORDER.forEach(function(dow){
+    const d = PE && PE[dow];
+    if(!d) return;
+    const c = (d.ex || []).filter(function(e){ return String(e.n || '').trim(); }).length;
+    if(c){ n += c; days++; }
+  });
+  return { n:n, days:days };
+}
+function openPlanEdit(){
+  PE = {};
+  PE_ORDER.forEach(function(dow){
+    const p = state.plan && state.plan[dow];
+    PE[dow] = p
+      ? { name:p.name || '', ex:(p.ex || []).map(function(e){ return { n:e.n || '', s:e.s || '', r:e.r || '', t:e.t || '' }; }) }
+      : null;
+  });
+  PEOpen = -1;
+  state.view = 'set';
+  render();
+  window.scrollTo({top:0, behavior:'instant'});
+}
+function closePlanEdit(){ PE = null; PEOpen = -1; render(); window.scrollTo({top:0, behavior:'instant'}); }
+/* 手动页的返回键放到顶栏最左边，离开手动页就移除 */
+function syncBackBtn(){
+  const bar = document.querySelector('.appbar');
+  if(!bar) return;
+  let b = document.getElementById('peBack');
+  if(PE){
+    if(!b){
+      b = document.createElement('button');
+      b.id = 'peBack';
+      b.className = 'iconbtn';
+      b.title = '返回设置';
+      b.setAttribute('aria-label', '返回设置');
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
+      b.onclick = function(){ closePlanEdit(); };
+      const tt = bar.querySelector('.tt');
+      if(tt) bar.insertBefore(b, tt); else bar.appendChild(b);
+    }
+  } else if(b && b.parentNode){
+    b.parentNode.removeChild(b);
+  }
+}
+function peToggle(dow){
+  if(PEOpen === dow){ PEOpen = -1; render(); return; }
+  if(!PE[dow]) PE[dow] = peBlank();
+  PEOpen = dow;
+  peAnimDow = dow;
+  render();
+}
+function peSetName(dow, v){
+  if(!PE) return;
+  if(!PE[dow]) PE[dow] = peBlank();
+  PE[dow].name = v;
+}
+function peSetEx(dow, i, field, v){
+  if(!PE || !PE[dow] || !PE[dow].ex[i]) return;
+  PE[dow].ex[i][field] = v;
+}
+function peAddEx(dow){
+  if(!PE[dow]) PE[dow] = peBlank();
+  PE[dow].ex.push({ n:'', s:'', r:'', t:'' });
+  PEOpen = dow;
+  peAnimDow = -1;
+  render();
+  const el = document.querySelector('[data-pen="' + dow + ':' + (PE[dow].ex.length - 1) + '"]');
+  if(el){
+    try{ el.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){}
+    try{ el.focus({ preventScroll:true }); }catch(e){ try{ el.focus(); }catch(_){} }
+  }
+}
+function peDelEx(dow, i){
+  if(!PE || !PE[dow]) return;
+  PE[dow].ex.splice(i, 1);
+  render();
+}
+function peSetRest(dow){ PE[dow] = null; PEOpen = -1; render(); }
+
+function viewPlanEdit(){
+  const animDow = peAnimDow;
+  peAnimDow = -1;
+  const cards = PE_ORDER.map(function(dow){
+    const d = PE[dow];
+    const open = (PEOpen === dow);
+    const ex = (d && d.ex) ? d.ex : [];
+    const cnt = ex.filter(function(e){ return String(e.n || '').trim(); }).length;
+    const body = open ? `
+      <div class="peBody${animDow === dow ? ' anim' : ''}">
+        <input class="peIn" maxlength="24" placeholder="这天叫什么（例如 推日 / 腿日，可留空）" value="${peAttr(d ? d.name : '')}" oninput="peSetName(${dow}, this.value)">
+        ${ex.map(function(e, i){ return `
+        <div class="peEx">
+          <div class="peExTop">
+            <input class="peIn peN" data-pen="${dow}:${i}" maxlength="40" placeholder="动作名" value="${peAttr(e.n)}" oninput="peSetEx(${dow}, ${i}, 'n', this.value)">
+            <button class="peDel" onclick="peDelEx(${dow}, ${i})" aria-label="删除这个动作">×</button>
+          </div>
+          <div class="peExRow">
+            <input class="peIn peS" maxlength="30" placeholder="组次，例如 4组×8次" value="${peAttr(e.s)}" oninput="peSetEx(${dow}, ${i}, 's', this.value)">
+            <input class="peIn peR" maxlength="30" placeholder="组间休息" value="${peAttr(e.r)}" oninput="peSetEx(${dow}, ${i}, 'r', this.value)">
+          </div>
+        </div>`; }).join('')}
+        <div class="peActs">
+          <button class="textbtn" onclick="peAddEx(${dow})">＋ 添加动作</button>
+          ${d ? `<button class="textbtn peRest" onclick="peSetRest(${dow})">这天算休息</button>` : ''}
+        </div>
+      </div>` : '';
+    return `
+    <div class="card peDay${open ? ' open' : ''}">
+      <div class="peHead" onclick="peToggle(${dow})">
+        <div class="dw"><i>${DOW[dow]}</i><em>${cnt ? (peAttr(d.name || '') || '未命名训练日') : '休息日'}</em></div>
+        <div class="peRt">
+          <span class="peTag${cnt ? ' on' : ''}">${cnt ? cnt + ' 个动作' : '休息'}</span>
+          <svg class="peArrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>${body}
+    </div>`;
+  }).join('');
+
+  const tot = peCount();
+  setBar('手动填写计划', null, '');
+  return `
+    <div class="peBar">
+      <span class="peTot">${tot.days} 练 · ${7 - tot.days} 休 · ${tot.n} 个动作</span>
+    </div>
+    ${cards}
+    <button class="btn pri full" onclick="savePlanEdit()">保存计划</button>
+    <div class="note">识别错了就在这儿改。只填动作名也能存，组次和休息留空没关系；一天都没写动作，这天就是休息日。</div>
+  `;
+}
+
+function savePlanEdit(){
+  if(!PE) return;
+  const next = {};
+  let days = 0, exs = 0;
+  PE_ORDER.forEach(function(dow){
+    const d = PE[dow];
+    if(!d) return;
+    const ex = (d.ex || []).map(function(e){
+      return { n:String(e.n || '').trim(), s:String(e.s || '').trim(), r:String(e.r || '').trim(), t:String(e.t || '').trim() };
+    }).filter(function(e){ return e.n; });
+    if(!ex.length) return;
+    const old = (state.plan && state.plan[dow]) || {};
+    next[dow] = {
+      name: String(d.name || '').trim() || (DOW[dow] + '训练'),
+      sub: old.sub || '', dur: old.dur || '', warm: old.warm || '', cool: old.cool || '',
+      restNote: old.restNote || '',
+      ex: ex
+    };
+    days++; exs += ex.length;
+  });
+  if(!days){ alert('一天都没写动作，计划没有改动。'); return; }
+  state.planBackup = JSON.parse(JSON.stringify(state.plan || {}));
+  state.plan = next;
+  applyPlan(state.plan);
+  syncDaysFromPlan();
+  state.sel = null; state.batch = 'idle';
+  state.planMsg = { t:'ok', text:'已保存：' + days + ' 练 / ' + (7 - days) + ' 休，共 ' + exs + ' 个动作，可以直接打勾。' };
+  PE = null; PEOpen = -1;
+  save(); render();
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
 function setBar(title, dateObj, sub){
   const t = document.getElementById('barTitle');
   const dt2 = document.getElementById('barDate');
@@ -2329,7 +2617,7 @@ function setBar(title, dateObj, sub){
 /* =========================================================
    交互
    ========================================================= */
-function go(v){ state.view = v; state.sel = null; state.batch = 'idle'; render(); }
+function go(v){ PE = null; PEOpen = -1; state.view = v; state.sel = null; state.batch = 'idle'; render(); }
 function pick(k){ state.sel = k; state.view = 'today'; state.batch = 'idle'; render(); }
 
 /* 批量：一个按钮循环 批量设置 → 全选 → 取消全选 */
@@ -2661,29 +2949,42 @@ function animateDynamic(){
 function render(){
   const prev = skipAnim ? null : captureListRects();
   skipAnim = false;
-  const moved = (render_lastView !== state.view) || (render_lastSel !== state.sel);
   const v = state.view;
   const el = document.getElementById('view');
+  /* 进 / 出手动填写计划单独给一层动效，其余切页保持竖淡入 */
+  const peEnter = !!PE && !render_lastPE;
+  const peExit = !PE && render_lastPE;
+  const moved = (render_lastView !== v) || (render_lastSel !== state.sel) || peEnter || peExit;
   if(v === 'week') el.innerHTML = viewWeek();
   else if(v === 'log') el.innerHTML = viewLog();
-  else if(v === 'set'){ el.innerHTML = viewSet(); updPaint(); }
+  else if(v === 'set'){ el.innerHTML = PE ? viewPlanEdit() : viewSet(); updPaint(); }
   else el.innerHTML = viewToday();
   document.querySelectorAll('nav button').forEach(b => {
     b.classList.toggle('on', b.getAttribute('data-tab') === v);
   });
   animateList(prev);
   animateDynamic();
-  if(moved){
-    el.classList.remove('page-enter');
+  el.classList.remove('page-enter');
+  el.classList.remove('pe-in');
+  el.classList.remove('pe-back');
+  if(peEnter || peExit){
+    void el.offsetWidth;
+    el.classList.add(peEnter ? 'pe-in' : 'pe-back');
+    document.body.classList.add('pe-anim');
+    clearTimeout(peAnimTimer);
+    peAnimTimer = setTimeout(function(){ document.body.classList.remove('pe-anim'); }, 320);
+  } else if(moved){
     void el.offsetWidth;
     el.classList.add('page-enter');
   }
   positionNavIndicator();
+  syncBackBtn();
   if(moved) window.scrollTo({top:0, behavior:'instant'});
   render_lastView = v;
   render_lastSel = state.sel;
+  render_lastPE = !!PE;
 }
-let render_lastView = null, render_lastSel = null, skipAnim = false;
+let render_lastView = null, render_lastSel = null, render_lastPE = false, skipAnim = false;
 
 applyTheme();
 render();
