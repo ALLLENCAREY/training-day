@@ -53,11 +53,22 @@
 设置页底部有「检查更新」，装过 1.3.1 之后就能在应用里直接升版本：
 
 1. 点「检查更新」→ 读 `latest.json`，比较 `versionCode`，有新版本就列出说明和体积。
-2. 点「下载并安装」→ 依次试清单里 `mirrors` 的地址（Gitee 与代理镜像优先，海外直连 GitHub 也留着）。
-3. 下载完做三道校验：**体积、SHA-256、应用签名**。三项必须全对，否则丢弃重来，绝不安装。
-4. 校验通过后拉起系统安装器覆盖安装，数据（记录、计划、皮肤）都保留。
+2. 点「下载并安装」→ **先试差分补丁**（只有一百多 KB），不行再走整包；整包也依次试清单里 `mirrors` 的地址（Gitee 与代理镜像优先，海外直连 GitHub 也留着）。
+3. 补丁会拿本机已安装的 APK 当旧包，在手机上就地合成新包，全程流式、峰值内存几十 KB。
+4. 下载完做三道校验：**体积、SHA-256、应用签名**。三项必须全对，否则丢弃重来，绝不安装。
+5. 校验通过后拉起系统安装器覆盖安装，数据（记录、计划、皮肤）都保留。
 
-清单地址按 `Gitee → jsDelivr → GitHub raw → 代理` 顺序试，下载地址在 `latest.json` 的 `mirrors` 数组里，换源只改清单、不用重发版。想自己发版看 `android/build.ps1` 与仓库根的 `latest.json`。
+为什么能这么小：32 MB 里 23 MB 是本地模型、16 MB 是 ONNX Runtime，这些字节前后版本完全一样，补丁用 COPY 指令直接引用旧包里的同一段，只把真正改动的部分写成新数据。1.3.1 → 1.4.0 的补丁是 **120 KB**，合成耗时约 0.2 秒，结果与官方包逐字节一致。
+
+补丁格式见 `docs/` 说明，实现是 `PatchGen`（PC 端生成）＋ `PatchApplier`（手机端合成，纯 Java 无 Android 依赖，可以在 PC 上用 javac 直接验证）。清单里 `patches[]` 每项形如：
+
+```json
+{ "from": 5, "to": 6, "asset": "patch-5-6.bin", "size": 120536, "sha256": "…", "mirrors": ["…"] }
+```
+
+`from` 与本机 `versionCode` 不一致就不用补丁；跨两个版本以上也直接走整包，不做链式补丁，宁可多下几十 MB 也不赌合成结果。
+
+清单地址按 `Gitee → jsDelivr → GitHub raw → 代理` 顺序试，下载地址在 `latest.json` 的 `mirrors` 数组里，换源只改清单、不用重发版。**每个源下载完都会立刻校验**，某个源返回的是旧包（内容不符）会自动换下一个，不会拿旧包报「校验失败」卡住。想自己发版看 `android/build.ps1` 与仓库根的 `latest.json`。
 
 ## 自己打 APK
 
@@ -70,7 +81,7 @@ $env:JAVA_HOME   = "C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot"
 pwsh -File android/build.ps1
 ```
 
-产物在 `dist/training-day-1.3.1.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
+产物在 `dist/training-day-1.4.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
 
 模型与运行时文件已经在仓库里（`android/assets/` 与 `android/lib/`、`android/libs/`），`build.ps1` 会自动把它们塞进包：`.jar` 和源码一起交给 `d8`，`.so` 以**不压缩**方式写入 APK（否则 Android 装不了）。
 
@@ -98,6 +109,8 @@ android/            安卓原生壳
   src/…/BootReceiver.java       开机重排闹钟
   src/…/Updater.java            内置更新：查清单 / 多源下载 / 三重校验 / 调起安装器
   src/…/UpdateCore.java         更新用的纯逻辑（版本比较、哈希、体积格式化）
+  src/…/PatchInfo.java          清单 patches[] 解析与补丁地址选择
+  src/…/PatchApplier.java       差分补丁合成（纯 Java，无 Android 依赖，可 PC 端验证）
   src/…/UpdateConfig.java       清单地址与仓库配置
   src/…/ApkProvider.java        把缓存里的安装包授给系统安装器（替代 FileProvider）
   assets/model_quantized.onnx   本地向量模型（int8）
@@ -123,6 +136,13 @@ test/
 模型只做「编码 + 余弦相似度」，不生成文本，也因此不需要联网和 API key。
 
 ## 更新记录
+
+**1.4.0**
+
+- 更新改成差分补丁：模型和引擎字节没变，升级包从 32 MB 降到 **120 KB**，手机上合成约 0.2 秒，结果与官方包逐字节一致；跨两版以上仍走整包。
+- 手动填写计划：设置 → 计划 → 手动填写，周一到周日逐天改名和动作，页内返回键直接回到设置。
+- 外观跟随系统：读原生 `Configuration.uiMode`，系统切深色立刻跟着变（不再依赖 WebView 的 `prefers-color-scheme`）；状态栏与导航栏按页面实际底色着色。
+- 下载更稳：每个源下完立刻校验，某个源给旧包会自动换下一个，不再直接报「校验没通过」。
 
 **1.3.1**
 
