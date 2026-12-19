@@ -1,6 +1,7 @@
 # 训练日 · Android 打包脚本（不依赖 Gradle）
 # 用法：pwsh -File build.ps1
 # 依赖：JDK 17、Android SDK 的 build-tools 34.0.0 与 platforms/android-34
+param([string]$AiKey = "")
 $ErrorActionPreference = "Stop"
 
 $Sdk   = if ($env:ANDROID_SDK) { $env:ANDROID_SDK } else { "C:\Android\sdk" }
@@ -12,7 +13,7 @@ $Out   = Join-Path $Root "build"
 $Dist  = Join-Path $Root "..\dist"
 $Ks    = Join-Path $Root "trainingday.jks"
 $KsPass = "trainingday"
-$ApkName = "training-day-1.4.2.apk"
+$ApkName = "training-day-1.4.3.apk"
 
 foreach ($p in @($Bt, $Jar, (Join-Path $Jdk "bin\javac.exe"))) {
     if (-not (Test-Path -LiteralPath $p)) { throw "缺少依赖：$p" }
@@ -25,6 +26,16 @@ New-Item -ItemType Directory -Force -Path $Out, (Join-Path $Out "gen"), (Join-Pa
 
 # 1. 同步单文件 App 进 assets（唯一数据源是仓库根目录的 index.html）
 Copy-Item -LiteralPath (Join-Path $Root "..\index.html") -Destination (Join-Path $Root "assets\index.html") -Force
+# 可选：把 AI 的 Key 塞进这次编译的副本里。仓库里的 index.html 永远保持空 Key。
+if ($AiKey) {
+    $idxPath = Join-Path $Root "assets\index.html"
+    $txt = [System.IO.File]::ReadAllText($idxPath, [System.Text.Encoding]::UTF8)
+    $needle = "var AI_KEY_DEFAULT = '';"
+    if (-not $txt.Contains($needle)) { throw "index.html 里找不到 Key 注入点" }
+    $txt = $txt.Replace($needle, "var AI_KEY_DEFAULT = '" + $AiKey.Replace("'", "") + "';")
+    [System.IO.File]::WriteAllText($idxPath, $txt, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "      + 已注入 AI Key（仅本次构建）"
+}
 Write-Host "[1/7] assets 同步完成"
 
 # 2. 编译资源
@@ -49,9 +60,7 @@ Write-Host "[3/7] 资源链接完成"
 $sources = @()
 $sources += (Get-ChildItem -LiteralPath (Join-Path $Root "src") -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 $sources += (Get-ChildItem -LiteralPath (Join-Path $Out "gen") -Recurse -Filter *.java | ForEach-Object { $_.FullName })
-$OrtJar = Join-Path $Root "libs\onnxruntime.jar"
 $cp = $Jar
-if (Test-Path -LiteralPath $OrtJar) { $cp = $Jar + ";" + $OrtJar }
 & (Join-Path $Jdk "bin\javac.exe") -encoding UTF-8 -nowarn -source 8 -target 8 -bootclasspath $Jar -classpath $cp -d (Join-Path $Out "classes") $sources
 if ($LASTEXITCODE -ne 0) { throw "javac 失败" }
 Write-Host "[4/7] Java 编译完成"
@@ -60,7 +69,6 @@ Write-Host "[4/7] Java 编译完成"
 $classJar = Join-Path $Out "classes.jar"
 & (Join-Path $Jdk "bin\jar.exe") cf $classJar -C (Join-Path $Out "classes") .
 $dexInputs = @($classJar)
-if (Test-Path -LiteralPath $OrtJar) { $dexInputs += $OrtJar }
 & (Join-Path $Bt "d8.bat") --lib $Jar --min-api 24 --output (Join-Path $Out "dex") @dexInputs
 if ($LASTEXITCODE -ne 0) { throw "d8 失败" }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

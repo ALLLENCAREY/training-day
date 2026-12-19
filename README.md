@@ -17,7 +17,7 @@
 - **单文件零依赖**：所有 HTML/CSS/JS 内联在 `index.html` 里，双击即用，可以直接丢手机浏览器或打包成 App 壳。
 - **训练计划**：按周编排，每天若干动作，标明组数、次数/时长、组间休息与动作要领。
 - **粘贴导入**：把教练发的文字计划整段粘进去，自动拆成「周几练什么、每个动作几组几次」，支持 Markdown 符号、时长、部位补全。默认**只更新这次写到的日子**，其余保持原样，想整周重做就勾「整周替换」；没认出来的行也会原样留成动作，不会悄悄吞掉。
-- **本地小模型校正（APK 内）**：内置 `bge-small-zh-v1.5` 中文向量模型（int8 量化，23 MB），规则认不准的动作名会拿去和动作库做语义匹配，过阈值才改写。平时不加载，点「识别并写入」才临时启动，导入完 10 秒没用自动卸载。**全离线，不需要 key**。
+- **AI 动作名纠正（可选）**：规则认不准的动作名（「哑铃卧推上斜」「绳索下压三头」），一次导入整批发给大模型，让它从 26 条动作库里挑最接近的一条，拿不回来就不改。默认走智谱免费模型 `glm-4-flash-250414`（**不花钱**），Key 在设置页填；不填、断网、超时（20 秒）都静默回落纯规则，随时可关。包里不再带本地模型，安装包因此从 32 MB 降到 8 MB 左右。
 - **今日视图**：只显示今天的计划，动作逐条勾选，进度环实时反馈，意外点击也不会丢数据。
 - **本周 / 记录**：按周查看安排，历史打卡留痕；记录页顶部有日期条，点开月历选任意一天，直接跳到那天补打卡。
 - **自动休息计时**：送组间休息倒计时，切后台也能校准回来。
@@ -35,11 +35,19 @@
 
 - 走代理下同一个文件：`https://gh-proxy.com/` 或 `https://ghfile.geekertao.top/` 拼在完整下载地址前面。
 - 用 App 自己的「检查更新」：它已经把上面几个源都排进去了，逐个试，谁通用谁，还带断点续传，网断一次不用重下。
-- 在 [Gitee 镜像](https://gitee.com/ReDiveCarey/training-day) 看源码（代码与模型都在，可直接照着 `android/build.ps1` 自己打一个包）。
+- 在 [Gitee 镜像](https://gitee.com/ReDiveCarey/training-day) 看源码（全部代码都在，可直接照着 `android/build.ps1` 自己打一个包）。
 
-包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，约 32 MB（其中 23 MB 是本地模型，16 MB 是 ONNX Runtime 原生库，压缩后合计 32 MB），申请通知、开机自启、网络、安装未知应用四项权限。**网络权限只服务于「检查更新」**，页面本身仍然不发任何请求，不需要账号也不上传数据。仅含 `arm64-v8a`，近几年所有安卓手机都支持。
+包名 `xyz.huangzhihui.trainingday`，minSdk 24（Android 7.0 起），targetSdk 34，约 **8 MB**（1.4.3 起把本地 ONNX 模型和运行时整块删掉了），申请通知、开机自启、网络、安装未知应用四项权限。**网络只有两个用处**：「检查更新」和你主动开启的 AI 动作名纠正（只发动作名字符串，不传计划内容、不传打卡记录，也可在设置里关掉）。
 
-不想带模型的话，把 `android/assets/model_quantized.onnx`、`android/assets/vocab.txt`、`android/assets/action_lib.txt`、`android/lib/`、`android/libs/` 删掉，再删掉 `src` 下的 `SemanticModel.java` 与 `MainActivity` 里的模型桥，就能回到 40 KB 的纯规则版——页面里的 `semBridge()` 检测不到原生桥会自动降级，不会报错。
+### AI 纠正怎么配
+
+设置 → 「AI 纠正动作名」：
+
+- 开关：关掉就完全只用规则，一个字节都不往外发。
+- Key：去 [open.bigmodel.cn](https://open.bigmodel.cn) 注册拿一个，粘进来即可。免费模型 `glm-4-flash-250414` 单次导入只消耗几百 token，免费额度够用很久。
+- 模型：默认 `glm-4-flash-250414`；想更准可以填 `glm-4.5-flash`（也免费，但排队时可能要等 30 秒以上，超时会自动跳过）。
+
+自己打包时想预置 Key：`pwsh -File android/build.ps1 -AiKey "你的key"`，Key 只写进这次构建的 `assets` 副本，仓库里的 `index.html` 始终是空 Key。
 
 ### 网页版
 
@@ -68,7 +76,7 @@
 
 > 需要 `FOREGROUND_SERVICE` 与 `FOREGROUND_SERVICE_DATA_SYNC` 两个权限，Android 14 起前台服务必须声明类型，这里用 `dataSync`。
 
-为什么能这么小：32 MB 里 23 MB 是本地模型、16 MB 是 ONNX Runtime，这些字节前后版本完全一样，补丁用 COPY 指令直接引用旧包里的同一段，只把真正改动的部分写成新数据。1.3.1 → 1.4.0 的补丁是 **120 KB**，合成耗时约 0.2 秒，结果与官方包逐字节一致。
+补丁引擎没变，只是包本身小了：1.4.3 起整包只有 8 MB 左右，补丁通常是几十 KB，合成耗时约 0.2 秒，结果与官方包逐字节一致。
 
 补丁格式见 `docs/` 说明，实现是 `PatchGen`（PC 端生成）＋ `PatchApplier`（手机端合成，纯 Java 无 Android 依赖，可以在 PC 上用 javac 直接验证）。清单里 `patches[]` 每项形如：
 
@@ -93,7 +101,7 @@ pwsh -File android/build.ps1
 
 产物在 `dist/training-day-1.4.0.apk`。首次运行会自动生成 `android/trainingday.jks`（口令 `trainingday`）用于签名，**请自行备份**：换 key 后无法覆盖安装。
 
-模型与运行时文件已经在仓库里（`android/assets/` 与 `android/lib/`、`android/libs/`），`build.ps1` 会自动把它们塞进包：`.jar` 和源码一起交给 `d8`，`.so` 以**不压缩**方式写入 APK（否则 Android 装不了）。
+1.4.3 起包内没有原生库，`build.ps1` 只做四件事：`aapt2 compile/link` 出资源与 `R.java`、`javac` 编 Java、`d8` 出 `classes.dex`、`zipalign` + `apksigner` 签名。
 
 壳的实现：WebView 通过拦截 `https://app.local/` 从 assets 读页面，origin 是 https，所以 `localStorage` 能正常持久化（`file://` 下会被限制）。外部链接一律拦截，页面跳转不出壳；网络能力只给内置更新用（`Updater.java` 里那几个固定域名）。
 
@@ -105,7 +113,7 @@ pwsh -File android/build.ps1
 node --test
 ```
 
-24 个用例覆盖：计划解析、Markdown 符号清理、按部位补动作、小模型校正钩子。
+29 个用例覆盖：计划解析、Markdown 符号清理、按部位补动作、AI 纠正（白名单校验、代码围栏剥离、id 原样回传、超时回落、重复回灌只处理一次）。
 
 ## 结构
 
@@ -113,8 +121,8 @@ node --test
 index.html          整个 App（HTML + CSS + JS 内联，唯一数据源）
 android/            安卓原生壳
   AndroidManifest.xml
-  src/…/MainActivity.java       WebView 壳 + TrainApp 桥（存储/提醒/模型）
-  src/…/SemanticModel.java      ONNX 推理 + 中文分词 + 向量匹配
+  src/…/MainActivity.java       WebView 壳 + TrainApp 桥（存储/提醒/AI 调用）
+  src/…/AiHttp.java             智谱 OpenAI 兼容接口的一次性调用（429/5xx 重试一次）
   src/…/AlarmReceiver.java      到点通知
   src/…/BootReceiver.java       开机重排闹钟
   src/…/Updater.java            内置更新：查清单 / 多源下载 / 三重校验 / 调起安装器
@@ -123,27 +131,20 @@ android/            安卓原生壳
   src/…/PatchApplier.java       差分补丁合成（纯 Java，无 Android 依赖，可 PC 端验证）
   src/…/UpdateConfig.java       清单地址与仓库配置
   src/…/ApkProvider.java        把缓存里的安装包授给系统安装器（替代 FileProvider）
-  assets/model_quantized.onnx   本地向量模型（int8）
-  assets/vocab.txt              模型词表
-  assets/action_lib.txt         动作库名字（与页面内置动作库同步）
-  lib/arm64-v8a/*.so            ONNX Runtime 原生库
-  libs/onnxruntime.jar          ONNX Runtime Java API
+  assets/index.html             构建时从根目录同步的页面副本（不进版本库）
   res/               图标、主题、字符串
   build.ps1          无 Gradle 打包脚本
 test/
   planParser.test.js    粘贴计划 → 周计划解析
   markdownPlan.test.js  Markdown 符号、纯符号假动作清理
   exLib.test.js         按部位自动补动作清单
-  semFix.test.js        本地小模型校正（仅原生壳内生效）
+  aiFix.test.js         AI 动作名纠正（仅原生壳内生效，网页版自动跳过）
 ```
 
-## 模型与第三方许可
+## 第三方服务
 
-- 向量模型：**BAAI `bge-small-zh-v1.5`**（MIT License），本仓库放的是 int8 量化后的 ONNX 版本。
-- 推理运行时：**ONNX Runtime**（MIT License），只取了 `arm64-v8a` 的库。
-- 两者都可自由分发；本仓库对它们不做任何修改，仅打包。
-
-模型只做「编码 + 余弦相似度」，不生成文本，也因此不需要联网和 API key。
+- AI 纠正用的是**智谱开放平台**的 OpenAI 兼容接口（`https://open.bigmodel.cn/api/paas/v4/chat/completions`），默认模型 `glm-4-flash-250414`，免费。
+- 1.4.3 起不再打包 ONNX Runtime 与 `bge-small-zh-v1.5`，仓库里也没有模型文件了；补丁更新依赖的只是「新旧包字节差异」，与模型无关。
 
 ## 更新记录
 

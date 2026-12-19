@@ -37,7 +37,7 @@ import java.util.Calendar;
 /**
  * 单文件训练日 App 的原生壳（开源版）。
  * 页面资源全部从 assets 读取，通过 https://app.local/ 提供，localStorage 才能持久化。
- * 额外提供：本地小模型（动作名语义对齐）、定时提醒、开机恢复、原生存储桥。
+ * 额外提供：AI 动作名纠正（走智谱免费模型）、定时提醒、开机恢复、原生存储桥。
  */
 public class MainActivity extends Activity {
 
@@ -47,11 +47,9 @@ public class MainActivity extends Activity {
     static final String KEY_SCHED = "sched";
     static final String CHANNEL = "train";
     private static final int BG = 0xFFEFE1C6;
-    private static final long UNLOAD_DELAY = 10000L;
     private static final String TAG = "TrainApp";
 
     private WebView web;
-    private SemanticModel sem;
     private Updater upd;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable unloadTask;
@@ -71,7 +69,6 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(0xFF141009);
         w.setNavigationBarColor(0xFF141009);
 
-        sem = new SemanticModel(this);
         upd = new Updater(this, ui);
 
         // 后台下载服务把事件喂过来：页面在就转给页面，同时把下好的文件认领回来
@@ -343,36 +340,29 @@ public class MainActivity extends Activity {
             });
         }
 
+        /**
+         * 一次 AI 调用：网页负责拼 prompt（动作库 + 待归名字），这里只发请求。
+         * 必须异步：JS 桥跑在主线程，同步网络会卡住整页。
+         * 结果通过 window.__aiFix(cbId, json) 回灌，网页自己超时兜底。
+         */
         @JavascriptInterface
-        public String modelReady() {
-            return (sem != null && sem.isReady()) ? "1" : "0";
-        }
-
-        @JavascriptInterface
-        public String modelError() {
-            return sem == null ? "no model" : sem.lastError();
-        }
-
-        @JavascriptInterface
-        public void startModel() {
-            if (sem == null || sem.isReady()) return;
+        public void aiChat(final String key, final String bodyJson, final String cbId) {
+            final String k = key == null ? "" : key.trim();
+            if (k.isEmpty() || bodyJson == null || bodyJson.isEmpty()) {
+                pushAi(cbId, "{\"ok\":false,\"err\":\"no-key\"}");
+                return;
+            }
             new Thread(new Runnable() {
                 public void run() {
-                    sem.load();
+                    String r;
+                    try {
+                        r = AiHttp.chat(k, bodyJson);
+                    } catch (Throwable e) {
+                        r = "{\"ok\":false,\"err\":\"thread\"}";
+                    }
+                    pushAi(cbId, r);
                 }
-            }, "sem-load").start();
-        }
-
-        @JavascriptInterface
-        public String matchActions(String json) {
-            if (sem == null || !sem.isReady()) return "[]";
-            try {
-                String r = sem.matchActions(json);
-                touchUnloadTimer();
-                return r;
-            } catch (Throwable e) {
-                return "[]";
-            }
+            }, "ai-chat").start();
         }
 
         // ---------- 内置更新 ----------
@@ -418,20 +408,20 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** 用一次就续 10 秒；10 秒没人用就把模型卸掉，内存还给系统。 */
-    private void touchUnloadTimer() {
-        if (unloadTask == null) {
-            unloadTask = new Runnable() {
-                public void run() {
-                    if (sem != null && sem.isReady()) {
-                        sem.close();
-                        Log.i(TAG, "model unloaded after idle");
-                    }
+    /** 把 AI 调用结果回灌给页面。 */
+    private void pushAi(final String cbId, final String json) {
+        ui.post(new Runnable() {
+            public void run() {
+                if (web == null) return;
+                try {
+                    web.evaluateJavascript("window.__aiFix&&window.__aiFix("
+                            + JSONObject.quote(cbId == null ? "" : cbId) + ","
+                            + JSONObject.quote(json == null ? "{}" : json) + ")", null);
+                } catch (Throwable e) {
+                    Log.e(TAG, "pushAi failed", e);
                 }
-            };
-        }
-        ui.removeCallbacks(unloadTask);
-        ui.postDelayed(unloadTask, UNLOAD_DELAY);
+            }
+        });
     }
 
     // =====================  闹钟与通知  =====================
@@ -513,7 +503,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (unloadTask != null) ui.removeCallbacks(unloadTask);
-        if (sem != null) sem.close();
         UpdateService.sink = null;
         if (web != null) {
             web.destroy();

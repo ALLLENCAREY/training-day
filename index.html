@@ -234,6 +234,11 @@ input[type=time]{
 }
 .paste:focus{border-color:var(--primary)}
 .paste::placeholder{color:var(--on-surface-var2,#98a1ad)}
+.aiIn{width:100%;height:44px;margin:8px 0 0;padding:0 14px;box-sizing:border-box;
+  border-radius:14px;border:1px solid var(--outline);background:var(--surface-2);color:var(--on-surface);
+  font:400 13px/1 inherit;outline:none}
+.aiIn:focus{border-color:var(--primary)}
+.aiIn::placeholder{color:var(--on-surface-var2,#98a1ad)}
 .note b{color:var(--on-surface)}
 
 /* ================= 手动填写计划 ================= */
@@ -1365,8 +1370,9 @@ function fillPlan(days){
 /*<</EX_LIB>>*/
 
 /*<<SEM_FIX>>*/
-/* 本地小模型（装包里才启用）：把规则认不准的动作名，对齐到动作库里最接近的那一条。
-   网页版没有原生桥，这里直接跳过，行为跟以前完全一样。 */
+/* 动作名纠正：规则认不准的名字，交给云端大模型（默认智谱免费模型）从动作库里挑一条。
+   纯 JS 拼 prompt、纯 JS 校验结果，所以能脱离 App 单测。
+   没有原生桥（网页版）、没填 Key、断网、超时，一律静默跳过，行为跟纯规则版完全一样。 */
 var LIB_NAMES = (function(){
   var map = {}, list = [];
   (typeof EX_LIB !== 'undefined' ? EX_LIB : []).forEach(function(g){
@@ -1378,64 +1384,126 @@ var LIB_NAMES = (function(){
 })();
 var PART_ONLY = /^(练一练|训练|刺激|强化)?(胸肌|胸|背阔肌|背阔|背部|背|斜方肌|菱形肌|后束|后三角|前束|中束|三角肌|肩部|肩|肱二头|二头|肱三头|三头|股四头|股四|腘绳肌|腘绳|臀大肌|臀部|臀|小腿|腹肌|核心|腰腹|手臂|肩膀|大腿|腿|全身|上肢|下肢)(日|天|训练|训练日|日训练)?$/;
 
-function semBridge(){
+var AI_KEY_DEFAULT = '';   /*<<AI_KEY_INJECT>>*/
+var AI_MODEL_DEFAULT = 'glm-4-flash-250414';
+var AI_TIMEOUT = 20000;    // 免费模型偶尔排队，超过这个时间就当它没答，静默回落规则
+var AI_SEQ = 0;
+var AI_WAIT = {};
+var AI_SYS = '你是健身动作名归一化器。规则：①只能从动作库里原样选一条，绝不创造新名字；②不是一个具体动作、或库里没有对应动作时，m 填空字符串；③只输出 JSON，不要解释、不要代码块。输出格式：{"r":[{"i":"<原样回传的id>","m":"动作名或空"}]}';
+
+function aiBridge(){
   try{
     var b = window.TrainApp;
-    if(!b || typeof b.matchActions !== 'function') return null;
-    return b;
+    return (b && typeof b.aiChat === 'function') ? b : null;
   }catch(e){ return null; }
 }
-function semReady(){
-  var b = semBridge();
-  if(!b) return false;
-  try{ return b.modelReady ? b.modelReady() === '1' : true; }catch(e){ return false; }
+/* 配置来源优先级：显式传入 > 用户设置 > 打包时注入的默认 Key */
+function aiNow(opt){
+  opt = opt || {};
+  var st = (typeof state !== 'undefined' && state) ? state : {};
+  var key = opt.key != null ? opt.key : (st.aiKey || AI_KEY_DEFAULT);
+  var model = opt.model != null ? opt.model : (st.aiModel || AI_MODEL_DEFAULT);
+  var on = opt.on != null ? opt.on : (st.aiOn !== false);
+  var to = opt.timeout != null ? Number(opt.timeout) : AI_TIMEOUT;
+  return { key:String(key == null ? '' : key).trim(),
+           model:String(model == null ? '' : model).trim() || AI_MODEL_DEFAULT,
+           on:!!on, timeout: to > 0 ? to : AI_TIMEOUT };
 }
-/* 点了导入才唤起本地模型：不点就不加载，不占内存也不掉电。
-   done(ok) 在就绪或超时后被调用一次。 */
-function semEnsureReady(done){
-  var b = semBridge();
-  if(!b){ done(false); return; }
-  if(semReady()){ done(true); return; }
-  if(typeof b.startModel !== 'function'){ done(false); return; }
-  try{ b.startModel(); }catch(e){ done(false); return; }
-  if(semReady()){ done(true); return; }
-  var step = 200, waited = 0, limit = 20000;
-  var timer = setInterval(function(){
-    waited += step;
-    if(semReady()){ clearInterval(timer); done(true); return; }
-    if(waited >= limit){ clearInterval(timer); done(false); }
-  }, step);
+function aiBuildMessages(list){
+  var ids = {};
+  (list || []).forEach(function(n, i){ ids[String(i)] = n; });
+  return [
+    { role:'system', content: AI_SYS },
+    { role:'user', content: '动作库：\n' + LIB_NAMES.list.join('\n')
+        + '\n\n待归一（id 是字符串，必须原样回传）：\n' + JSON.stringify(ids) }
+  ];
 }
-/* 返回被校正的条数 */
-function semanticFix(days){
-  var b = semBridge();
-  if(!b || !semReady()) return 0;
-  try{
-    var list = [], pos = [];
-    (days || []).forEach(function(d, di){
-      (d.ex || []).forEach(function(ex, ei){
-        var nm = String(ex.n || '').replace(/\s/g, '');
-        if(!nm || LIB_NAMES.map[ex.n] || PART_ONLY.test(nm)) return;
-        if(nm.length < 2) return;
-        list.push(nm); pos.push([di, ei]);
-      });
+/* 小模型爱在外面套 ```json，也会把"没有"写成 "m"，所以解析后必须过白名单 */
+function aiParseMatches(content, list){
+  var txt = String(content == null ? '' : content);
+  txt = txt.replace(/^\s*```[a-zA-Z]*\s*/, '').replace(/\s*```\s*$/, '').trim();
+  var a = txt.indexOf('{'), z = txt.lastIndexOf('}');
+  if(a < 0 || z <= a) return [];
+  var o;
+  try{ o = JSON.parse(txt.slice(a, z + 1)); }catch(e){ return []; }
+  var arr = o && o.r;
+  if(!arr || !arr.length) return [];
+  var out = [], n = (list || []).length;
+  arr.forEach(function(r){
+    if(!r) return;
+    var i = parseInt(r.i, 10);
+    if(!(i >= 0 && i < n)) return;
+    var m = String(r.m == null ? '' : r.m).trim();
+    if(!m || !LIB_NAMES.map[m]) return;
+    out.push({ i:i, match:m });
+  });
+  return out;
+}
+/* 挑出「规则没认出来、又不是纯部位词」的动作名，带上它在 days 里的位置 */
+function aiCollect(days){
+  var list = [], pos = [];
+  (days || []).forEach(function(d, di){
+    (d.ex || []).forEach(function(ex, ei){
+      var nm = String(ex.n || '').replace(/\s/g, '');
+      if(!nm || LIB_NAMES.map[ex.n] || PART_ONLY.test(nm)) return;
+      if(nm.length < 2) return;
+      list.push(nm); pos.push([di, ei]);
     });
-    if(!list.length) return 0;
-    var res = JSON.parse(b.matchActions(JSON.stringify(list)) || '[]');
-    var fixed = 0;
-    res.forEach(function(r){
-      var p = pos[r.i];
-      if(!p) return;
-      var ex = days[p[0]].ex[p[1]];
-      var lib = LIB_NAMES.map[r.match];
-      if(!ex || !lib) return;
-      ex.n = r.match;
-      if(!ex.s) ex.s = lib.s;
-      if(!ex.t) ex.t = lib.t;
-      fixed++;
-    });
-    return fixed;
-  }catch(e){ return 0; }
+  });
+  return { list:list, pos:pos };
+}
+function aiApply(days, pos, matches){
+  var fixed = 0;
+  (matches || []).forEach(function(r){
+    var p = pos[r.i];
+    if(!p) return;
+    var ex = days[p[0]].ex[p[1]];
+    var lib = LIB_NAMES.map[r.match];
+    if(!ex || !lib) return;
+    ex.n = r.match;
+    if(!ex.s) ex.s = lib.s;
+    if(!ex.t) ex.t = lib.t;
+    fixed++;
+  });
+  return fixed;
+}
+/* 返回 Promise<纠正条数>；任何异常/超时都 resolve(0)，绝不 reject */
+function aiFix(days, opt){
+  var cfg = aiNow(opt);
+  var b = aiBridge();
+  if(!cfg.on || !cfg.key || !b) return Promise.resolve(0);
+  var picked = aiCollect(days);
+  if(!picked.list.length) return Promise.resolve(0);
+  return new Promise(function(resolve){
+    var cid = 'ai' + (++AI_SEQ) + '_' + Date.now();
+    var settled = false;
+    var timer = setTimeout(function(){
+      if(settled) return;
+      settled = true; delete AI_WAIT[cid]; resolve(0);
+    }, cfg.timeout);
+
+    window.__aiFix = window.__aiFix || function(id, res){
+      var f = AI_WAIT[id];
+      if(!f) return;
+      delete AI_WAIT[id];
+      try{ f(res); }catch(e){}
+    };
+    AI_WAIT[cid] = function(res){
+      if(settled) return;
+      settled = true; clearTimeout(timer);
+      var n = 0;
+      try{
+        var o = JSON.parse(res || '{}');
+        if(o && o.ok) n = aiApply(days, picked.pos, aiParseMatches(o.content, picked.list));
+      }catch(e){ n = 0; }
+      resolve(n);
+    };
+    try{
+      b.aiChat(cfg.key, JSON.stringify({ model:cfg.model, messages:aiBuildMessages(picked.list) }), cid);
+    }catch(e){
+      if(!settled){ settled = true; clearTimeout(timer); delete AI_WAIT[cid]; resolve(0); }
+    }
+  });
 }
 /*<</SEM_FIX>>*/
 
@@ -1450,7 +1518,8 @@ const NATIVE_STORE = !!(BRIDGE && BRIDGE.saveData);
 let state = {
   view:'today', days:[1,2,3,5,6], hour:18, minute:30,
   theme:'auto', skin:'google', accent:'blue', log:{}, sel:null, batch:'idle', justToggled:null,
-  plan:null, planBackup:null
+  plan:null, planBackup:null,
+  aiOn:true, aiKey:'', aiModel:'glm-4-flash-250414'
 };
 
 function readStore(){
@@ -1627,6 +1696,9 @@ function setSkin(v){
   state.skin = v;
   save(); applyTheme(); render();
 }
+function setAiOn(v){ state.aiOn = !!v; save(); render(); }
+function setAiKey(v){ state.aiKey = String(v || '').trim(); save(); }
+function setAiModel(v){ state.aiModel = String(v || '').trim() || AI_MODEL_DEFAULT; save(); render(); }
 /* 系统深色与否：true / false；null = 这个环境完全没给信号 */
 function sysDark(){
   /* APK 壳注入：window.__sysDark = true/false */
@@ -2228,6 +2300,18 @@ function viewSet(){
     <div class="card">
       <div class="row" style="border-bottom:0;padding-bottom:0">
         <div>
+          <div class="lb">AI 纠正动作名</div>
+        </div>
+      </div>
+      <label class="planopt" style="margin-top:10px"><input type="checkbox" ${state.aiOn ? 'checked' : ''} onchange="setAiOn(this.checked)"><span>导入计划时用大模型校对动作名</span></label>
+      <input type="password" class="aiIn" autocomplete="off" placeholder="${aiNow().key ? 'Key 已填好，留空即不改' : '智谱 API Key'}" onchange="setAiKey(this.value)">
+      <input type="text" class="aiIn" autocomplete="off" value="${escHtml(state.aiModel || AI_MODEL_DEFAULT)}" onchange="setAiModel(this.value)">
+      <div class="note">默认走智谱免费模型，不花钱；Key 去 open.bigmodel.cn 申请。不填就是纯规则，断网或超时自动跳过，不影响使用。</div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="border-bottom:0;padding-bottom:0">
+        <div>
           <div class="lb">主题</div>
           
         </div>
@@ -2700,25 +2784,23 @@ function importPlanText(){
     render();
     return;
   }
-  // 只有点了这个按钮才唤起本地小模型；没就绪就等它加载完再继续写，加载失败也照样按规则写
-  if(semBridge() && !semReady()){
-    state.planMsg = { t:'warn', text:'正在临时启动本地模型（一两秒），加载完会自动写入…' };
-    render();
-    semEnsureReady(function(){ importApply(r); });
-    return;
-  }
   importApply(r);
 }
 /* 当前计划是否还是出厂默认（没被导入过） */
 function planIsDefault(){
   try{ return JSON.stringify(state.plan) === JSON.stringify(defaultPlan()); }catch(e){ return false; }
 }
-function importApply(r){
+async function importApply(r){
   state.planBackup = JSON.parse(JSON.stringify(state.plan));
   // 计划里只写了部位、没写动作的日子：按部位补出可以直接打勾的动作
   const added = fillPlan(r.days);
-  // 规则没认准的动作名：交给包里的本地小模型对齐到动作库
-  const fixed = semanticFix(r.days);
+  // 规则没认准的动作名：先按规则写进去，能联网就顺手让 AI 再校一遍
+  let fixed = 0;
+  if(aiCollect(r.days).list.length){
+    state.planMsg = { t:'warn', text:'正在用 AI 校对动作名（最多等 20 秒）…' };
+    render();
+    fixed = await aiFix(r.days);
+  }
   // 默认只改这次写到的日子；勾了「整周替换」、或者当前还是出厂默认计划，才整周重写
   const replaceAll = !!state.planReplace || planIsDefault();
   const plan = replaceAll ? {} : Object.assign({}, state.plan);
@@ -2745,7 +2827,7 @@ function importApply(r){
       + '，其余 ' + (7 - r.days.length - r.rest.length) + ' 天保持原样';
   const extra = [];
   if(added > 0) extra.push('计划里没写具体动作，已按部位补了 ' + added + ' 个动作');
-  if(fixed > 0) extra.push('本地模型对齐了 ' + fixed + ' 个动作名');
+  if(fixed > 0) extra.push('AI 纠正了 ' + fixed + ' 个动作名');
   state.planMsg = extra.length
     ? { t:'ok', text: head + '。' + extra.join('，') + '，可以直接打勾。' }
     : { t:'ok', text: head + (replaceAll ? '，共 ' : '，这次写了 ') + r.stats.exercises + ' 个动作。' };
