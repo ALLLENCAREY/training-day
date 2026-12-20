@@ -201,35 +201,38 @@ public class Updater {
                     if (!good) {
                         String lastErr = null;
                         for (String u : urls) {
-                            if (cancelled) {
-                                lastErr = "已取消";
-                                break;
-                            }
-                            try {
-                                downloadTo(u, part, expect, cb);
-                                emit(cb, stage("verifying", "正在校验安装包"));
-                                String why = verify(part, m);
-                                if (why == null) {
-                                    deleteQuietly(f);
-                                    if (!part.renameTo(f)) {
-                                        copy(part, f);
-                                        deleteQuietly(part);
+                            // 每个源最多试 3 次：网络中断不清 .part，靠 Range 断点续传接着下
+                            for (int attempt = 1; attempt <= 3 && !cancelled; attempt++) {
+                                try {
+                                    downloadTo(u, part, expect, cb);
+                                    emit(cb, stage("verifying", "正在校验安装包"));
+                                    String why = verify(part, m);
+                                    if (why == null) {
+                                        deleteQuietly(f);
+                                        if (!part.renameTo(f)) {
+                                            copy(part, f);
+                                            deleteQuietly(part);
+                                        }
+                                        good = true;
+                                        lastErr = null;
+                                        break;
                                     }
-                                    good = true;
-                                    lastErr = null;
-                                    break;
+                                    lastErr = why;
+                                    Log.w(TAG, "mirror content rejected: " + u + " / " + why);
+                                    deleteQuietly(part);
+                                    emit(cb, progress(-1, 0, expect, "这个源不对，换下一个", ""));
+                                    break;   // 内容不对重试没意义，直接换源
+                                } catch (Throwable e) {
+                                    lastErr = shortMsg(e);
+                                    Log.w(TAG, "mirror failed (attempt " + attempt + "): " + u, e);
+                                    if (cancelled) break;
+                                    if (attempt < 3) {
+                                        emit(cb, progress(-1, 0, expect, "连接断了，" + attempt + " 秒后续传", ""));
+                                        try { Thread.sleep(1000L * attempt); } catch (InterruptedException ignore) { }
+                                    }
                                 }
-                                lastErr = why;
-                                Log.w(TAG, "mirror content rejected: " + u + " / " + why);
-                                deleteQuietly(part);
-                                emit(cb, progress(-1, 0, expect, "这个源不对，换下一个", ""));
-                            } catch (Throwable e) {
-                                lastErr = shortMsg(e);
-                                Log.w(TAG, "mirror failed: " + u, e);
-                                if (cancelled) break;
-                                // 网络断了不清 .part，下一个源从断点接着下
-                                emit(cb, progress(-1, 0, expect, "换一个源接着下", ""));
                             }
+                            if (good || cancelled) break;
                         }
                         if (!good) {
                             emit(cb, err(cancelled ? "cancel" : "net",
@@ -445,10 +448,10 @@ public class Updater {
             emit(cb, progress(100, have, expect, "已经下完", ""));
             return;
         }
-        HttpURLConnection c = open(url, true, "application/octet-stream");
+        // Range 必须随 open() 一起传进去：open() 返回的连接已经建立，之后再设头会崩
+        HttpURLConnection c = open(url, true, "application/octet-stream", have);
         try {
             // 有断点就只要后半段；服务端给 206 就接着写，给 200 说明不支持 Range，从头来
-            if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
             int code = c.getResponseCode();
             boolean append;
             if (code == 206) {
@@ -566,6 +569,15 @@ public class Updater {
      * 那一跳不能再带 Authorization，否则对象存储会直接 400。
      */
     private static HttpURLConnection open(String url, boolean auth, String accept) throws IOException {
+        return open(url, auth, accept, 0);
+    }
+
+    /**
+     * 注意：本方法返回的连接已经 getResponseCode()（已经连上），
+     * 之后绝不能再 setRequestProperty，否则抛 IllegalStateException。
+     * 要带的头（比如断点续传的 Range）必须作为参数传进来，在连接之前设好。
+     */
+    private static HttpURLConnection open(String url, boolean auth, String accept, long rangeFrom) throws IOException {
         String cur = url;
         for (int hop = 0; hop < 4; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
@@ -574,6 +586,7 @@ public class Updater {
             c.setReadTimeout(30000);
             c.setRequestProperty("User-Agent", "TrainingDay-Updater");
             if (accept != null) c.setRequestProperty("Accept", accept);
+            if (rangeFrom > 0) c.setRequestProperty("Range", "bytes=" + rangeFrom + "-");
             if (auth && UpdateConfig.TOKEN.length() > 0 && cur.startsWith("https://api.github.com/")) {
                 c.setRequestProperty("Authorization", "Bearer " + UpdateConfig.TOKEN);
             }
@@ -582,7 +595,7 @@ public class Updater {
                 String loc = c.getHeaderField("Location");
                 c.disconnect();
                 if (loc == null) throw new IOException("重定向缺少目标地址");
-                cur = loc;
+                cur = new URL(new URL(cur), loc).toString();   // Location 可能是相对路径
                 continue;
             }
             return c;
