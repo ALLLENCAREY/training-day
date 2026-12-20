@@ -996,6 +996,19 @@ function _planName(s){
 function _planNameOK(s){
   return String(s || '').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g,'').length >= 2;
 }
+/* ---- 休息日判定 ----
+   计划里混进来的「完全休息 / 无训练计划」这类条目，不该出现在训练动作列表里，
+   也不该被算成训练日（否则会出现「休息日还要勾一个动作」）。 */
+var REST_DAY_RE = /^(完全休息|休息|恢复|休整|停练|空闲|不练|rest|off)/i;
+var REST_EX_RE  = /^(无训练计划|无计划|没有计划|暂无|不练|休息|无)$/;
+function isRestName(s){ return REST_DAY_RE.test(String(s == null ? '' : s).replace(/\s/g,'')); }
+function isPlaceholderEx(s){ return REST_EX_RE.test(String(s == null ? '' : s).replace(/\s/g,'')); }
+function restLike(p){
+  if(!p) return false;
+  if(isRestName(p.name)) return true;
+  var ex = p.ex || [];
+  return ex.length > 0 && ex.every(function(e){ return isPlaceholderEx(e && e.n); });
+}
 function _dowOf(mark){
   var m;
   if((m = mark.match(/^Day\s*([1-7])/i))) return (+m[1]) % 7;
@@ -1336,6 +1349,7 @@ function fillPlan(days){
   var added = 0;
   (days || []).forEach(function(d){
     if(!d || (d.ex && d.ex.length)) return;
+    if(isRestName(d.name)) return;          // 休息日不补动作
     var text = String(d.name || '') + ' ' + String(d.sub || '');
     var groups = EX_LIB.filter(function(g){ return g.re.test(text); });
     if(!groups.length) return;
@@ -1587,9 +1601,25 @@ function fillStoredPlan(){
   }
   return added;
 }
+/* 已经存下来的脏数据：休息日被存成训练计划、动作名是「无训练计划」这类占位词 */
+function dropRestEntries(){
+  let changed = false;
+  Object.keys(state.plan || {}).forEach(function(k){
+    const p = state.plan[k];
+    if(!p) return;
+    if(restLike(p)){ delete state.plan[k]; changed = true; return; }
+    if(Array.isArray(p.ex)){
+      const ex = p.ex.filter(function(e){ return !isPlaceholderEx(e && e.n); });
+      if(ex.length !== p.ex.length){ p.ex = ex; changed = true; }
+    }
+  });
+  return changed;
+}
 const cleanedOnBoot = cleanStoredPlan();
+const droppedOnBoot = dropRestEntries();
+if(droppedOnBoot){ applyPlan(state.plan); syncDaysFromPlan(); }   // 删完重算哪几天练
 const filledOnBoot = fillStoredPlan();
-if(cleanedOnBoot || filledOnBoot) applyPlan(state.plan);
+if(cleanedOnBoot || droppedOnBoot || filledOnBoot) applyPlan(state.plan);
 
 function save(){
   writeStore(JSON.stringify({
@@ -1598,7 +1628,8 @@ function save(){
   }));
   syncNative();
 }
-if(cleanedOnBoot || filledOnBoot) save();   // 洗过符号 / 补过动作就落盘
+/* 启动阶段 planFor/isTrain 还没初始化，save() 里会用到它们，所以推迟到下一拍 */
+if(cleanedOnBoot || droppedOnBoot || filledOnBoot) setTimeout(save, 0);
 
 /* ---- 配色（高奢品牌 8 色）---- */
 const ACCENTS = [
@@ -1808,7 +1839,11 @@ const dkey = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseKey = k => { const p = k.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); };
 const today = () => { const d = new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); };
 const isTrain = dow => state.days.indexOf(dow) > -1 && !!WEEK[dow];
-const planFor = dow => isTrain(dow) ? WEEK[dow] : null;
+/* 用函数声明（会提升）：启动阶段的 save()/syncNative 可能早于这里执行 */
+function planFor(dow){
+  const p = isTrain(dow) ? WEEK[dow] : null;
+  return restLike(p) ? null : p;       /* 休息日即便被存成计划，也按休息日走 */
+}
 const logOf = k => state.log[k] || [];
 function isDone(k, dow){
   const p = planFor(dow);
@@ -2805,6 +2840,7 @@ async function importApply(r){
   const replaceAll = !!state.planReplace || planIsDefault();
   const plan = replaceAll ? {} : Object.assign({}, state.plan);
   r.days.forEach(function(d){
+    if(restLike({ name:d.name, ex:d.ex })){ delete plan[d.dow]; return; }   // 休息日不进计划
     plan[d.dow] = {
       name: d.name, sub: d.sub || '', dur: d.dur || '', warm: d.warm || '', cool: d.cool || '',
       restNote: d.restNote || '',
@@ -2817,6 +2853,9 @@ async function importApply(r){
   }
   state.plan = plan;
   applyPlan(state.plan);
+  const counted = (function(){ let n = 0;
+    r.days.forEach(function(d){ const q = plan[d.dow]; if(q) n += (q.ex || []).length; });
+    return n; })();
   syncDaysFromPlan();
   state.sel = null; state.batch = 'idle';
   state.planDraft = '';
@@ -2830,7 +2869,7 @@ async function importApply(r){
   if(fixed > 0) extra.push('AI 纠正了 ' + fixed + ' 个动作名');
   state.planMsg = extra.length
     ? { t:'ok', text: head + '。' + extra.join('，') + '，可以直接打勾。' }
-    : { t:'ok', text: head + (replaceAll ? '，共 ' : '，这次写了 ') + r.stats.exercises + ' 个动作。' };
+    : { t:'ok', text: head + (replaceAll ? '，共 ' : '，这次写了 ') + counted + ' 个动作。' };
   save();
   render();
 }
